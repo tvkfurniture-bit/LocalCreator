@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode (.dark on <html>) across all Tailwind utilities */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* YouTube-Inspired Light Theme Tokens */
+  --yt-bg-canvas: #f9f9f9;
+  --yt-bg-surface: #ffffff;
+  --yt-bg-elevated: #ffffff;
+  --yt-bg-chip: #f2f2f2;
+  --yt-bg-chip-hover: #e5e5e5;
+  --yt-border: #e5e5e5;
+  --yt-text-primary: #0f0f0f;
+  --yt-text-secondary: #606060;
+  --yt-brand-red: #ff0000;
+  --yt-brand-red-hover: #cc0000;
+  --yt-studio-blue: #065fd4;
+  --yt-focus-ring: #ff0000;
+}
+
+.dark {
+  /* YouTube-Inspired Studio Dark Theme Tokens */
+  --yt-bg-canvas: #0f0f0f;
+  --yt-bg-surface: #181818;
+  --yt-bg-elevated: #212121;
+  --yt-bg-chip: #272727;
+  --yt-bg-chip-hover: #3f3f3f;
+  --yt-border: #303030;
+  --yt-text-primary: #f1f1f1;
+  --yt-text-secondary: #aaaaaa;
+  --yt-brand-red: #ff0000;
+  --yt-brand-red-hover: #ff3333;
+  --yt-studio-blue: #3ea6ff;
+  --yt-focus-ring: #3ea6ff;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--yt-bg-canvas);
+    color: var(--yt-text-primary);
+    overflow-x: clip;
+    min-height: 100dvh;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  /* Tabular numerals for metrics, view counts, pincodes, and INR/USD financials */
+  .font-mono-nums {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible visible focus ring */
+  :focus-visible {
+    outline: 2px solid var(--yt-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* Mobile-friendly minimum interactive sizing for buttons & form controls */
+  button,
+  [role="button"],
+  input[type="submit"],
+  select {
+    touch-action: manipulation;
+  }
+}
+
+/* YouTube-style Surfaces & Interactive Components */
+.yt-surface {
+  background-color: var(--yt-bg-surface);
+  border-color: var(--yt-border);
+}
+
+.yt-elevated {
+  background-color: var(--yt-bg-elevated);
+  border-color: var(--yt-border);
+}
+
+.yt-chip {
+  background-color: var(--yt-bg-chip);
+  color: var(--yt-text-primary);
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.yt-chip:hover {
+  background-color: var(--yt-bg-chip-hover);
+}
+
+.yt-chip-active {
+  background-color: #0f0f0f;
+  color: #ffffff;
+}
+
+.dark .yt-chip-active {
+  background-color: #f1f1f1;
+  color: #0f0f0f;
+}
+
+/* Interactive Video / Campaign Card Hover Lift */
+.yt-card-interactive {
+  background-color: var(--yt-bg-surface);
+  border: 1px solid var(--yt-border);
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 200ms ease;
+}
+
+.yt-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08),
+    0 4px 10px -6px rgba(0, 0, 0, 0.05);
+}
+
+.dark .yt-card-interactive:hover {
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.65);
+  border-color: #444444;
+}
+
+/* Horizontal pill/chip filter bar for mobile & desktop without ugly scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle YouTube-style live indicator pulse */
+@keyframes ytLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+.animate-live-dot {
+  animation: ytLivePulse 1.8s ease-in-out infinite;
+}
+
+/* Skeleton loading shimmer */
+@keyframes ytShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.yt-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.14) 25%,
+    rgba(148, 163, 184, 0.28) 50%,
+    rgba(148, 163, 184, 0.14) 75%
+  );
+  background-size: 200% 100%;
+  animation: ytShimmer 1.4s infinite linear;
+}
+
+/* Safe area bottom padding for mobile devices with gesture bars */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Respect user reduced-motion accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
