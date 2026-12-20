@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   Globe,
@@ -24,6 +24,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
   const t = getTranslations(lang);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [joinMenuOpen, setJoinMenuOpen] = useState(false);
+  const joinMenuRef = useRef<HTMLDivElement>(null);
 
   const navLinks = [
     { path: '/', label: t.nav.home },
@@ -33,6 +34,33 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
     { path: '/contact', label: t.nav.contact },
     { path: '/faqs', label: t.nav.faqs },
   ];
+
+  // Outside click and Escape key dismissal for Get Started dropdown
+  useEffect(() => {
+    if (!joinMenuOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (joinMenuRef.current && !joinMenuRef.current.contains(e.target as Node)) {
+        setJoinMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setJoinMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [joinMenuOpen]);
 
   const getDashboardPath = () => {
     if (!user) return '/login';
@@ -168,20 +196,25 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
                 >
                   {t.nav.login}
                 </button>
-                <div className="relative">
+                <div className="relative" ref={joinMenuRef}>
                   <button
                     type="button"
                     onClick={() => setJoinMenuOpen((v) => !v)}
                     aria-expanded={joinMenuOpen}
+                    aria-haspopup="true"
                     className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#FF0000] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#CC0000]"
                   >
                     <span>{t.common.getStarted}</span>
                     <ChevronDown className="h-3.5 w-3.5" />
                   </button>
                   {joinMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl dark:border-neutral-800 dark:bg-[#212121]">
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl dark:border-neutral-800 dark:bg-[#212121]"
+                    >
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => handleLinkClick('/register/brand')}
                         className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-900 hover:bg-neutral-100 dark:text-white dark:hover:bg-[#2F2F2F]"
                       >
@@ -189,6 +222,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
                       </button>
                       <button
                         type="button"
+                        role="menuitem"
                         onClick={() => handleLinkClick('/register/creator')}
                         className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-neutral-900 hover:bg-neutral-100 dark:text-white dark:hover:bg-[#2F2F2F]"
                       >
