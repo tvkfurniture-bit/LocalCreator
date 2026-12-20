@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Database,
   Download,
+  Edit2,
   ExternalLink,
   FileText,
   LayoutDashboard,
@@ -26,6 +27,7 @@ import type {
   AdminDashboardPayload,
   LanguageCode,
   LeadOutreachStage,
+  ServicePackageRecord,
   VerificationStatus,
 } from '../../types';
 import {
@@ -83,8 +85,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   const [expAmount, setExpAmount] = useState('');
   const [expCampaignId, setExpCampaignId] = useState('');
 
-  // Service Package Modal State
+  // Service Package Modal State (Create & Edit)
   const [pkgModalOpen, setPkgModalOpen] = useState(false);
+  const [editingPackageId, setEditingPackageId] = useState<string | null>(null);
   const [pkgTitle, setPkgTitle] = useState('');
   const [pkgSlug, setPkgSlug] = useState('');
   const [pkgTagline, setPkgTagline] = useState('');
@@ -312,6 +315,41 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     }
   };
 
+  const handleOpenNewPackageModal = () => {
+    setEditingPackageId(null);
+    setPkgTitle('');
+    setPkgSlug('');
+    setPkgTagline('');
+    setPkgDesc('');
+    setPkgScopeLines('');
+    setPkgPrice('8500');
+    setPkgComm('20');
+    setPkgMgmt('1500');
+    setPkgCycle('One-Time');
+    setPkgModalOpen(true);
+  };
+
+  const handleOpenEditPackageModal = (pkg: ServicePackageRecord) => {
+    setEditingPackageId(pkg.packageId);
+    setPkgTitle(pkg.title);
+    setPkgSlug(pkg.slug);
+    setPkgTagline(pkg.tagline || '');
+    setPkgDesc(pkg.description || '');
+    let parsedScope = '';
+    try {
+      const arr = JSON.parse(pkg.scopeJson);
+      if (Array.isArray(arr)) parsedScope = arr.join('\n');
+    } catch {
+      parsedScope = pkg.scopeJson || '';
+    }
+    setPkgScopeLines(parsedScope);
+    setPkgPrice(String(pkg.basePriceINR));
+    setPkgComm(String(pkg.commissionPct));
+    setPkgMgmt(String(pkg.managementFeeINR));
+    setPkgCycle(pkg.billingCycle);
+    setPkgModalOpen(true);
+  };
+
   const handleSavePackage = async (e: FormEvent) => {
     e.preventDefault();
     if (!pkgTitle.trim() || !pkgSlug.trim()) {
@@ -321,6 +359,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
 
     setBusyKey('save-pkg');
     const res = await apiClient.saveServicePackage({
+      packageId: editingPackageId || undefined,
       slug: pkgSlug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-'),
       title: pkgTitle.trim(),
       tagline: pkgTagline.trim(),
@@ -330,9 +369,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
         .map((s) => s.trim())
         .filter(Boolean),
       eligibility: 'Local retailers & SMBs operating within active pincodes.',
-      basePriceINR: Math.max(0, Number(pkgPrice) || 0),
+      basePriceINR: Math.max(0, Math.round(Number(pkgPrice) || 0)),
       commissionPct: Math.min(50, Math.max(0, Number(pkgComm) || 20)),
-      managementFeeINR: Math.max(0, Number(pkgMgmt) || 0),
+      managementFeeINR: Math.max(0, Math.round(Number(pkgMgmt) || 0)),
       isSubscription: pkgCycle === 'Monthly',
       billingCycle: pkgCycle,
       isActive: true,
@@ -340,13 +379,12 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     setBusyKey('');
 
     if (res.success) {
-      showToast('Service package saved to catalog.', 'success');
+      showToast(
+        editingPackageId ? 'Service package updated.' : 'Service package created.',
+        'success'
+      );
       setPkgModalOpen(false);
-      setPkgTitle('');
-      setPkgSlug('');
-      setPkgTagline('');
-      setPkgDesc('');
-      setPkgScopeLines('');
+      setEditingPackageId(null);
       await loadDashboard();
     } else {
       showToast(res.error?.message || 'Could not save package.', 'error');
@@ -1029,24 +1067,36 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                   <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
                     Dynamic Service Catalogue ({data.packages.length})
                   </h2>
-                  <Button size="sm" onClick={() => setPkgModalOpen(true)} icon={<Plus className="h-4 w-4" />}>
+                  <Button size="sm" onClick={handleOpenNewPackageModal} icon={<Plus className="h-4 w-4" />}>
                     Add Package
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   {data.packages.map((pkg) => (
-                    <div key={pkg.packageId} className="yt-card-interactive rounded-2xl p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#FF0000]">{pkg.billingCycle}</span>
-                        <span className="font-mono-nums text-sm font-extrabold">
-                          {formatINR(pkg.basePriceINR)}
-                        </span>
+                    <div key={pkg.packageId} className="yt-card-interactive flex flex-col justify-between rounded-2xl p-4">
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#FF0000]">{pkg.billingCycle}</span>
+                          <span className="font-mono-nums text-sm font-extrabold">
+                            {formatINR(pkg.basePriceINR)}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 text-sm font-extrabold text-neutral-900 dark:text-white">
+                          {pkg.title}
+                        </h3>
+                        <p className="mt-1 text-xs text-neutral-500">{pkg.tagline}</p>
                       </div>
-                      <h3 className="mt-2 text-sm font-extrabold text-neutral-900 dark:text-white">
-                        {pkg.title}
-                      </h3>
-                      <p className="mt-1 text-xs text-neutral-500">{pkg.tagline}</p>
+                      <div className="mt-4 flex justify-end">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleOpenEditPackageModal(pkg)}
+                          icon={<Edit2 className="h-3 w-3" />}
+                        >
+                          Edit
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1426,11 +1476,14 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
         </form>
       </Modal>
 
-      {/* ---------------- ADD SERVICE PACKAGE MODAL ---------------- */}
+      {/* ---------------- ADD / EDIT SERVICE PACKAGE MODAL ---------------- */}
       <Modal
         isOpen={pkgModalOpen}
-        onClose={() => setPkgModalOpen(false)}
-        title="Create Service Package"
+        onClose={() => {
+          setPkgModalOpen(false);
+          setEditingPackageId(null);
+        }}
+        title={editingPackageId ? 'Edit Service Package' : 'Create Service Package'}
       >
         <form onSubmit={(e) => void handleSavePackage(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1496,11 +1549,17 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setPkgModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPkgModalOpen(false);
+                setEditingPackageId(null);
+              }}
+            >
               Cancel
             </Button>
             <Button type="submit" loading={busyKey === 'save-pkg'}>
-              Save to Catalog
+              {editingPackageId ? 'Update Package' : 'Save to Catalog'}
             </Button>
           </div>
         </form>
