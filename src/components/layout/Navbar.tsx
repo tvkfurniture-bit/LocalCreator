@@ -13,6 +13,7 @@ import {
 import { APP_CONFIG } from '../../config/appConfig';
 import { useAuth } from '../../context/AuthContext';
 import { getTranslations } from '../../i18n/translations';
+import type { CurrencyCode } from '../../types';
 
 interface NavbarProps {
   currentPath: string;
@@ -20,7 +21,8 @@ interface NavbarProps {
 }
 
 export function Navbar({ currentPath, onNavigate }: NavbarProps) {
-  const { user, isAuthenticated, lang, setLang, theme, toggleTheme, logout } = useAuth();
+  const { user, isAuthenticated, lang, setLang, currency, setCurrency, theme, toggleTheme, logout } =
+    useAuth();
   const t = getTranslations(lang);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [joinMenuOpen, setJoinMenuOpen] = useState(false);
@@ -35,7 +37,6 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
     { path: '/faqs', label: t.nav.faqs },
   ];
 
-  // Outside click and Escape key dismissal for Get Started dropdown
   useEffect(() => {
     if (!joinMenuOpen) return;
 
@@ -83,20 +84,17 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur-md dark:border-neutral-800 dark:bg-[#0F0F0F]/95">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        {/* Brand Logo (Original Pin + Play Emblem) */}
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        {/* Brand Logo (Original Local Creator Play + Pin Emblem) */}
         <button
           type="button"
           onClick={() => handleLinkClick('/')}
-          className="flex items-center gap-2.5 text-left focus-visible:outline-2"
+          className="flex shrink-0 items-center gap-2.5 text-left focus-visible:outline-2"
           aria-label={`${APP_CONFIG.brandName} Home`}
         >
           <span className="flex h-9 w-11 items-center justify-center rounded-xl bg-[#FF0000] shadow-xs">
             <svg viewBox="0 0 28 20" className="h-5 w-6" aria-hidden="true">
-              <path
-                d="M11.5 4.5L19.5 10L11.5 15.5V4.5Z"
-                fill="#FFFFFF"
-              />
+              <path d="M11.5 4.5L19.5 10L11.5 15.5V4.5Z" fill="#FFFFFF" />
               <circle cx="6.5" cy="10" r="2.2" fill="#FFFFFF" fillOpacity="0.9" />
             </svg>
           </span>
@@ -105,7 +103,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
               {APP_CONFIG.brandName}
             </span>
             <span className="block font-mono-nums text-[10px] font-semibold tracking-wider text-neutral-500 dark:text-neutral-400">
-              IN · {APP_CONFIG.pilotPincode}
+              GLOBAL · LOCAL
             </span>
           </div>
         </button>
@@ -121,7 +119,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
                 key={link.path}
                 type="button"
                 onClick={() => handleLinkClick(link.path)}
-                className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+                className={`rounded-full px-3 py-2 text-sm font-semibold transition ${
                   active
                     ? 'yt-chip-active'
                     : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-[#272727]'
@@ -134,16 +132,30 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Multi-Currency Selector */}
+          <select
+            aria-label="Select display currency"
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+            className="min-h-[40px] rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 font-mono-nums text-xs font-bold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#212121] dark:text-neutral-200 dark:hover:bg-[#2F2F2F]"
+          >
+            {APP_CONFIG.currency.supportedCodes.map((code) => (
+              <option key={code} value={code}>
+                {code} ({APP_CONFIG.currency.symbols[code]})
+              </option>
+            ))}
+          </select>
+
           {/* Language Switcher (EN / বাংলা) */}
           <button
             type="button"
             onClick={() => setLang(lang === 'en' ? 'bn' : 'en')}
             aria-label="Switch language between English and Bengali"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-bold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#212121] dark:text-neutral-200 dark:hover:bg-[#2F2F2F]"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs font-bold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#212121] dark:text-neutral-200 dark:hover:bg-[#2F2F2F]"
           >
             <Globe className="h-3.5 w-3.5 text-[#FF0000]" />
-            <span>{lang === 'en' ? 'বাংলা' : 'EN'}</span>
+            <span className="hidden sm:inline">{lang === 'en' ? 'বাংলা' : 'EN'}</span>
           </button>
 
           {/* Theme Switcher (YouTube Light / Dark Studio) */}
