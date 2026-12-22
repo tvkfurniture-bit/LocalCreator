@@ -1,8 +1,8 @@
 {
-  "name": "pinreach-hyperlocal-influencer-network",
+  "name": "local-creator-network",
   "version": "1.0.0",
   "private": true,
-  "description": "PinReach — Commission-based Hyperlocal Influencer Marketing Network starting in Kolkata Pincode 700084 with Google Apps Script & Google Sheets backend.",
+  "description": "Local Creator — Global Commission-Based Hyperlocal Influencer Marketing Network with Google Apps Script & Google Sheets backend.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,7 +22,6 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5.6.3",
     "vite": "^6.0.0",
     "vitest": "^2.1.8"
   },
