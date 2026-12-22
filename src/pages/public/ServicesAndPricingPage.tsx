@@ -38,7 +38,7 @@ export function ServicesAndPricingPage({
   const [loading, setLoading] = useState(true);
   const [filterMode, setFilterMode] = useState<'all' | 'one-time' | 'subscription'>('all');
 
-  // Interactive Deterministic Calculator State (base USD units, formatted in active display currency)
+  // Interactive Deterministic Calculator State (base USD units, displayed in active currency)
   const [calcBudget, setCalcBudget] = useState<number>(250);
   const [calcCommissionPct, setCalcCommissionPct] = useState<number>(
     APP_CONFIG.financials.defaultCommissionPct
@@ -172,7 +172,7 @@ export function ServicesAndPricingPage({
                 <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#065FD4] dark:text-[#3EA6FF]">
                     <ShieldCheck className="h-4 w-4" />
-                    Eligibility &amp; Global Availability
+                    Global Eligibility &amp; Suitability
                   </h3>
                   <p className="mt-1.5 text-sm text-neutral-700 dark:text-neutral-300">
                     {selectedPackage.eligibility}
@@ -180,7 +180,6 @@ export function ServicesAndPricingPage({
                 </div>
               </div>
 
-              {/* Package FAQs & Honest Reviews Notice */}
               <div className="yt-surface rounded-2xl border p-6">
                 <h2 className="text-base font-bold text-neutral-900 dark:text-white">
                   Package Terms &amp; Verified Reviews
@@ -188,11 +187,11 @@ export function ServicesAndPricingPage({
                 <div className="mt-4 space-y-3 text-sm text-neutral-600 dark:text-neutral-400">
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Content Ownership:</strong>{' '}
-                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own channels.
+                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own store handles.
                   </p>
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Verified Reviews:</strong>{' '}
-                    Genuine merchant reviews for this offering appear here once verified campaigns complete in your region.
+                    Real merchant reviews for this offering appear here as verified campaigns complete across active cities.
                   </p>
                 </div>
                 <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
@@ -265,7 +264,6 @@ export function ServicesAndPricingPage({
             </div>
           </div>
 
-          {/* Related Offerings */}
           {relatedPackages.length > 0 && (
             <div className="mt-12">
               <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
@@ -318,11 +316,10 @@ export function ServicesAndPricingPage({
             Services &amp; Pricing Built for Local ROI
           </h1>
           <p className="mt-3 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            Start with a single hyperlocal campaign in any postal code or lock in ongoing monthly momentum.
+            Start with a single neighborhood campaign in any postal zone or lock in ongoing monthly momentum.
           </p>
         </div>
 
-        {/* YouTube-Style Filter Chips */}
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto pb-2 no-scrollbar">
           {[
             { id: 'all' as const, label: 'All Offerings' },
@@ -342,7 +339,6 @@ export function ServicesAndPricingPage({
           ))}
         </div>
 
-        {/* Service Cards */}
         {loading ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
@@ -504,6 +500,9 @@ export function ServicesAndPricingPage({
                 </p>
                 <p className="mt-1 font-mono-nums text-2xl font-extrabold text-neutral-900 dark:text-white">
                   {formatCurrency(calcResult.totalBrandPayable, currency)}
+                </p>
+                <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                  Budget + Management Fee
                 </p>
               </div>
 
