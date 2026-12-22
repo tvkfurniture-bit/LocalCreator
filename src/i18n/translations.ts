@@ -57,7 +57,7 @@ export interface TranslationDictionary {
     copied: string;
     learnMore: string;
     getStarted: string;
-    pincodeLabel: string;
+    postalCodeLabel: string;
     viewDetails: string;
   };
   footer: {
@@ -79,7 +79,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       home: 'Home',
       howItWorks: 'How It Works',
       pricing: 'Services & Pricing',
-      about: '700084 Network',
+      about: 'Global Network',
       contact: 'Contact',
       faqs: 'FAQs',
       login: 'Sign In',
@@ -91,44 +91,44 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       themeDark: 'Dark Studio',
     },
     hero: {
-      liveBadge: 'LIVE PILOT · KOLKATA PINCODE 700084',
+      liveBadge: 'GLOBAL NETWORK · POSTAL & CITY VERIFIED',
       headlineLine1: 'Turn Local Creators Into Your',
-      headlineHighlight: 'Neighbourhood Video Sales Engine',
+      headlineHighlight: 'Neighborhood Video Sales Engine',
       subheadline:
-        'Connect your retail shop, cafe, salon, or brand with pincode-verified micro-influencers. Stop paying for irrelevant city-wide reach—reach real buyers within 3 km of your storefront.',
+        'Connect your retail shop, restaurant, salon, or regional brand with postal-verified micro-influencers in any city worldwide. Stop paying for irrelevant broad reach—reach real buyers right around your storefront.',
       ctaBrand: 'Launch a Local Campaign',
       ctaCreator: 'Monetize as Local Creator',
       ctaWatchFlow: 'See How It Works',
-      trustItem1: 'Pincode-Verified Creators',
+      trustItem1: 'Postal & City Verified Creators',
       trustItem2: 'Drive-Backed Content Approval',
       trustItem3: 'Deterministic Commission Split',
     },
     sections: {
-      problemTitle: 'Why Traditional Ads Waste Local Retail Budgets',
+      problemTitle: 'Why Broad Ads Waste Local Business Budgets',
       problemSubtitle:
-        'Most local businesses struggle to find genuine creators, verify local audience concentration, and manage campaign deliverables without agency overhead.',
+        'Most neighborhood businesses struggle to find genuine local creators, verify local audience concentration, and manage campaign deliverables without agency overhead.',
       featuresTitle: 'Built Like a Modern Creator Studio for Hyperlocal Growth',
       featuresSubtitle:
-        'Every workflow—from pincode verification to Drive content review and commission calculation—is structured and automated.',
-      howItWorksTitle: 'From Brief to Live Neighbourhood Reels in 4 Steps',
+        'Every workflow—from postal verification to Drive content review and commission calculation—is structured and automated.',
+      howItWorksTitle: 'From Brief to Live Neighborhood Videos in 4 Steps',
       howItWorksSubtitle:
-        'Zero guesswork for local retailers. Clear deliverables and reliable payouts for local creators.',
-      showcaseTitle: 'Inside the PinReach Studio Experience',
+        'Zero guesswork for local businesses. Clear deliverables and reliable payouts for local creators.',
+      showcaseTitle: 'Inside the Local Creator Studio Experience',
       showcaseSubtitle:
         'Separate command views for Local Businesses, Micro-Influencers, and Network Operations—powered by Google Sheets, Drive, Gmail & Gemini.',
-      useCasesTitle: 'Designed for Every Local Business Around 700084 & Beyond',
+      useCasesTitle: 'Built for Every Local Business Vertical Worldwide',
       useCasesSubtitle:
-        'Hyperlocal short-form video storytelling built for high-intent neighborhood discovery.',
+        'Hyperlocal short-form video storytelling built for high-intent neighborhood discovery in any city.',
       pricingTitle: 'Transparent Campaign Packages & Commission Pricing',
       pricingSubtitle:
-        'Deterministic math with zero hidden fees. Start with a single campaign or scale into a monthly local marketing plan.',
-      testimonialsTitle: 'Pilot Partner Feedback',
+        'Deterministic math with zero hidden fees. Start with a single local campaign or scale into a monthly growth subscription.',
+      testimonialsTitle: 'Verified Partner Feedback',
       testimonialsNotice:
-        'Genuine verified merchant and creator reviews will appear here as pilot campaigns in Kolkata 700084 complete. We never publish fabricated testimonials.',
+        'Genuine verified merchant and creator reviews appear here as campaigns complete across our active cities. We never publish fabricated testimonials.',
       faqTitle: 'Frequently Asked Questions',
-      finalCtaTitle: 'Ready to Own Your Pincode Feed?',
+      finalCtaTitle: 'Ready to Own Your Neighborhood Feed?',
       finalCtaSubtitle:
-        'Starting with 10 vetted micro-influencers and 5 pioneering retailers in Kolkata 700084—reserve your spot today.',
+        'Launch hyperlocal creator partnerships in your postal code and city—join Local Creator today.',
     },
     common: {
       loading: 'Loading...',
@@ -140,16 +140,16 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       copied: 'Copied!',
       learnMore: 'Learn More',
       getStarted: 'Get Started',
-      pincodeLabel: 'Pincode',
+      postalCodeLabel: 'Postal / ZIP Code',
       viewDetails: 'View Full Scope',
     },
     footer: {
       tagline:
-        'Commission-based hyperlocal influencer marketing network connecting local retailers with vetted neighbourhood video creators—starting in Kolkata 700084.',
+        'Commission-based global hyperlocal influencer marketing network connecting local businesses with vetted neighborhood video creators across cities worldwide.',
       quickLinks: 'Platform',
       solutions: 'Growth Portals',
       legal: 'Trust & Legal',
-      contactTitle: 'Kolkata Pilot Desk',
+      contactTitle: 'Global Operations Desk',
       privacyPolicy: 'Privacy Policy',
       termsConditions: 'Terms & Conditions',
       cookiePolicy: 'Cookie & Storage Policy',
@@ -161,7 +161,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       home: 'হোম',
       howItWorks: 'কীভাবে কাজ করে',
       pricing: 'পরিষেবা ও মূল্য',
-      about: '৭০০০৮৪ নেটওয়ার্ক',
+      about: 'গ্লোবাল নেটওয়ার্ক',
       contact: 'যোগাযোগ',
       faqs: 'প্রশ্নোত্তর',
       login: 'লগইন',
@@ -173,15 +173,15 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       themeDark: 'ডার্ক থিম',
     },
     hero: {
-      liveBadge: 'লাইভ পাইলট · কলকাতা পিনকোড ৭০০০৮৪',
+      liveBadge: 'গ্লোবাল নেটওয়ার্ক · লোকেশন-যাচাইকৃত ক্রিয়েটর',
       headlineLine1: 'আপনার এলাকার ক্রিয়েটরদের মাধ্যমে',
       headlineHighlight: 'স্থানীয় ব্যবসায় নতুন গ্রাহক আনুন',
       subheadline:
-        'আপনার দোকান, ক্যাফে, স্যালন বা স্থানীয় ব্র্যান্ডকে পিনকোড-যাচাইকৃত মাইক্রো-ইনফ্লুয়েন্সারদের সাথে সংযুক্ত করুন। অপ্রাসঙ্গিক বড় অডিয়েন্সের বদলে নিজের এলাকার প্রকৃত ক্রেতাদের কাছে পৌঁছান।',
+        'বিশ্বের যেকোনো শহর বা পোস্টাল কোডে আপনার দোকান, ক্যাফে, স্যালন বা স্থানীয় ব্র্যান্ডকে যাচাইকৃত মাইক্রো-ইনফ্লুয়েন্সারদের সাথে সংযুক্ত করুন। অপ্রাসঙ্গিক বড় অডিয়েন্সের বদলে নিজের এলাকার প্রকৃত ক্রেতাদের কাছে পৌঁছান।',
       ctaBrand: 'ক্যাম্পেইন শুরু করুন',
       ctaCreator: 'ক্রিয়েটর হিসেবে আয় করুন',
       ctaWatchFlow: 'প্রক্রিয়া দেখুন',
-      trustItem1: 'পিনকোড-যাচাইকৃত ক্রিয়েটর',
+      trustItem1: 'লোকেশন-যাচাইকৃত ক্রিয়েটর',
       trustItem2: 'গুগল ড্রাইভ কনটেন্ট অনুমোদন',
       trustItem3: 'স্বচ্ছ কমিশন হিসাব',
     },
@@ -195,22 +195,22 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       howItWorksTitle: '৪টি সহজ ধাপে স্থানীয় প্রচার শুরু করুন',
       howItWorksSubtitle:
         'স্থানীয় ব্যবসার জন্য নিশ্চিত রিচ এবং স্থানীয় ক্রিয়েটরদের জন্য নিয়মিত আয়ের সুযোগ।',
-      showcaseTitle: 'PinReach স্টুডিও প্ল্যাটফর্মের ভেতরের চিত্র',
+      showcaseTitle: 'Local Creator স্টুডিও প্ল্যাটফর্মের ভেতরের চিত্র',
       showcaseSubtitle:
         'ব্যবসা, ক্রিয়েটর এবং অ্যাডমিন পরিচালনার জন্য আলাদা ড্যাশবোর্ড—Google Sheets, Drive ও Gemini-এর মাধ্যমে চালিত।',
-      useCasesTitle: '৭০০০৮৪ এবং আশপাশের প্রতিটি স্থানীয় ব্যবসার জন্য উপযুক্ত',
+      useCasesTitle: 'বিশ্বজুড়ে প্রতিটি স্থানীয় ব্যবসার জন্য উপযুক্ত',
       useCasesSubtitle:
         'আপনার দোকানের পাশের গ্রাহকদের আকৃষ্ট করতে ছোট ও কার্যকর ভিডিও গল্প।',
       pricingTitle: 'স্বচ্ছ ক্যাম্পেইন প্যাকেজ ও কমিশন কাঠামো',
       pricingSubtitle:
         'কোনো গোপন চার্জ নেই। একটি ক্যাম্পেইন দিয়ে শুরু করুন অথবা মাসিক সাবস্ক্রিপশনে যুক্ত হোন।',
-      testimonialsTitle: 'পাইলট পার্টনারদের মতামত',
+      testimonialsTitle: 'যাচাইকৃত পার্টনারদের মতামত',
       testimonialsNotice:
-        'কলকাতা ৭০০০৮৪-এ পাইলট ক্যাম্পেইন সম্পন্ন হওয়ার পর প্রকৃত ব্যবসা ও ক্রিয়েটরদের রিভিউ এখানে যুক্ত করা হবে। আমরা কোনো কাল্পনিক রিভিউ প্রকাশ করি না।',
+        'বিভিন্ন শহরে ক্যাম্পেইন সম্পন্ন হওয়ার পর প্রকৃত ব্যবসা ও ক্রিয়েটরদের রিভিউ এখানে যুক্ত করা হবে। আমরা কোনো কাল্পনিক রিভিউ প্রকাশ করি না।',
       faqTitle: 'সাধারণ জিজ্ঞাসিত প্রশ্নাবলী',
-      finalCtaTitle: 'আপনার পিনকোডে ব্র্যান্ড প্রচার শুরু করতে প্রস্তুত?',
+      finalCtaTitle: 'আপনার এলাকায় ব্র্যান্ড প্রচার শুরু করতে প্রস্তুত?',
       finalCtaSubtitle:
-        'কলকাতা ৭০০০৮৪-এ ১০ জন বাছাইকৃত ক্রিয়েটর ও ৫টি স্থানীয় ব্যবসার প্রথম ব্যাচে আজই যুক্ত হোন।',
+        'যেকোনো শহর ও পোস্টাল কোডে স্থানীয় ক্রিয়েটরদের সাথে যুক্ত হোন—আজই Local Creator শুরু করুন।',
     },
     common: {
       loading: 'লোড হচ্ছে...',
@@ -222,16 +222,16 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationDictionary> = {
       copied: 'কপি হয়েছে!',
       learnMore: 'বিস্তারিত জানুন',
       getStarted: 'শুরু করুন',
-      pincodeLabel: 'পিনকোড',
+      postalCodeLabel: 'পোস্টাল / জিপ কোড',
       viewDetails: 'সম্পূর্ণ বিবরণ দেখুন',
     },
     footer: {
       tagline:
-        'কমিশনভিত্তিক হাইপারলোকাল ইনফ্লুয়েন্সার মার্কেটিং নেটওয়ার্ক—কলকাতা ৭০০০৮৪ থেকে শুরু করে সমগ্র ভারতে সম্প্রসারণশীল।',
+        'কমিশনভিত্তিক গ্লোবাল হাইপারলোকাল ইনফ্লুয়েন্সার মার্কেটিং নেটওয়ার্ক—বিশ্বজুড়ে স্থানীয় ব্যবসা ও মাইক্রো-ক্রিয়েটরদের সংযুক্ত করে।',
       quickLinks: 'প্ল্যাটফর্ম',
       solutions: 'গ্রোথ পোর্টাল',
       legal: 'নীতি ও শর্তাবলী',
-      contactTitle: 'কলকাতা পাইলট ডেস্ক',
+      contactTitle: 'গ্লোবাল অপারেশনস ডেস্ক',
       privacyPolicy: 'গোপনীয়তা নীতি',
       termsConditions: 'শর্তাবলী',
       cookiePolicy: 'কুকি ও স্টোরেজ নীতি',
