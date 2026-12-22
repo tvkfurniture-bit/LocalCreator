@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Globe,
   MapPin,
   PlayCircle,
   ShieldCheck,
@@ -17,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getTranslations } from '../../i18n/translations';
 import { apiClient } from '../../services/apiClient';
 import type { PublicNetworkStats } from '../../types';
-import { formatCompactCount, formatINR, formatUSDRef } from '../../utils/formatters';
+import { formatCompactCount, formatCurrency } from '../../utils/formatters';
 import { HeroIllustration } from '../../components/illustrations/HeroIllustration';
 import {
   CommissionLedgerIllustration,
@@ -36,68 +37,68 @@ const USE_CASES = [
   {
     category: 'Cafe & Bakery',
     title: 'Weekend Menu & Walk-In Reels',
-    area: 'Patuli · Garia · Baghajatin',
+    area: 'Downtown · Neighborhood Districts',
     format: '45s Tasting Walkthrough + Location Pin',
-    goal: 'Drive weekend footfall from nearby college students & families.',
+    goal: 'Drive weekend footfall from nearby residents, students, and office commuters.',
   },
   {
     category: 'Salon & Wellness',
-    title: 'Festive Makeover Transformations',
-    area: 'Baishnabghata · Kamalgazi',
+    title: 'Seasonal Makeover Transformations',
+    area: 'Suburban & Urban Retail Hubs',
     format: '60s Before/After Short + Offer Code',
-    goal: 'Convert local residents searching for trusted neighbourhood stylists.',
+    goal: 'Convert local residents searching for trusted neighborhood stylists and spas.',
   },
   {
     category: 'Fashion & Boutique',
-    title: 'Puja & Wedding Ethnic Lookbooks',
-    area: 'Garia More · South Kolkata 700084',
+    title: 'Seasonal & Festive Lookbooks',
+    area: 'High-Street & Boutique Corridors',
     format: 'Multi-Creator Try-On Reels',
-    goal: 'Showcase boutique collections to hyperlocal shoppers before festive seasons.',
+    goal: 'Showcase curated store collections to nearby shoppers ready to visit in person.',
   },
   {
     category: 'Clinic & Healthcare',
-    title: 'Doctor Awareness & Diagnostic Trust',
-    area: '700084 & Adjacent Pincodes',
+    title: 'Local Trust & Care Awareness',
+    area: 'Residential Postal Catchments',
     format: 'Credible Local Creator Q&A Short',
-    goal: 'Build local trust for dental, skin, and diagnostic centres.',
+    goal: 'Build authentic neighborhood trust for dental, dermatology, and diagnostic clinics.',
   },
   {
-    category: 'Coaching & Education',
-    title: 'Campus Tour & Demo Class Invites',
-    area: 'Jadavpur · Baghajatin · Garia',
+    category: 'Education & Coaching',
+    title: 'Campus Tour & Open-House Invites',
+    area: 'University & Commuter Belts',
     format: 'Student-Voice Micro-Reel',
-    goal: 'Attract admissions from students living within 3–5 km.',
+    goal: 'Attract enrollments from learners living within convenient commuting distance.',
   },
   {
-    category: 'Grocery & Supermarket',
-    title: 'Monthly Combo & Fresh Arrival Alerts',
-    area: '700084 Residential Pockets',
+    category: 'Grocery & Retail',
+    title: 'Weekly Specials & Fresh Arrival Alerts',
+    area: 'Neighborhood Residential Pockets',
     format: 'Store Haul & Price Check Short',
-    goal: 'Increase repeat neighbourhood basket value.',
+    goal: 'Increase repeat local basket value and neighborhood store discovery.',
   },
 ];
 
 const HOME_FAQS = [
   {
-    q: 'Why start in Kolkata Pincode 700084 before expanding across India?',
-    a: 'Hyperlocal marketing succeeds on density, not spread. By vetting at least 10 active micro-influencers and partnering with pioneering local businesses in 700084 first, we perfect creator quality and audience relevance before replicating the playbook pincode by pincode.',
+    q: 'How does Local Creator match businesses and creators globally?',
+    a: 'Businesses enter their target postal/ZIP code, city, and category. Our matchmaking engine prioritizes verified micro-influencers in the exact postal code first, then adjacent postal areas and city matches.',
   },
   {
     q: 'How are creators verified before joining campaigns?',
-    a: 'Every creator application enters a Pending queue. Our operations team checks pincode presence, local audience concentration, realistic engagement vs. view counts, and content quality before assigning a 0–100 score and Verified status.',
+    a: 'Every creator application enters a Pending queue. Operations admins review postal/city presence, local audience ratio, engagement consistency, and content quality before assigning a 0–100 score and Verified status.',
   },
   {
     q: 'How does the commission and management fee pricing work?',
-    a: 'Every campaign displays a deterministic breakdown upfront: Creator Payout (Gross Budget minus Platform Commission %), Platform Commission, and any applicable fixed Campaign Management Fee. There are zero hidden charges.',
+    a: 'Every campaign displays a deterministic breakdown upfront: Creator Payout (Gross Budget minus Platform Commission %), Platform Commission, and any applicable fixed Campaign Management Fee. Zero hidden charges.',
   },
   {
     q: 'Do brands get to review video content before it goes live?',
-    a: 'Yes. Creators submit draft videos or Drive links into the campaign vault. Brands can approve the deliverable for publishing or request edits before the post goes live.',
+    a: 'Yes. Creators upload draft videos or Drive links into the campaign vault. Brands approve the deliverable for publishing or request edits before the post goes live.',
   },
 ];
 
 export function HomePage({ onNavigate }: HomePageProps) {
-  const { lang } = useAuth();
+  const { lang, currency } = useAuth();
   const t = getTranslations(lang);
   const [stats, setStats] = useState<PublicNetworkStats | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All Categories');
@@ -123,9 +124,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
       description: p.description,
       scopeJson: JSON.stringify(p.scope),
       eligibility: p.eligibility,
-      basePriceINR: p.basePriceINR,
+      basePrice: p.basePrice,
       commissionPct: p.commissionPct,
-      managementFeeINR: p.managementFeeINR,
+      managementFee: p.managementFee,
       isSubscription: p.isSubscription,
       billingCycle: p.billingCycle,
       isActive: true,
@@ -139,7 +140,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
     return list.filter((c) => c.niche.toLowerCase().includes(selectedCategory.toLowerCase()));
   }, [stats, selectedCategory]);
 
-  const currentOriginUrl = typeof window !== 'undefined' ? window.location.origin : 'https://pinreach.in';
+  const currentOriginUrl =
+    typeof window !== 'undefined' ? window.location.origin : 'https://localcreator.app';
 
   return (
     <div className="bg-[#F9F9F9] dark:bg-[#0F0F0F]">
@@ -214,13 +216,13 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-[#181818]">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                Pilot Pincode Hub
+                Active Postal Zones
               </p>
               <p className="mt-1 font-mono-nums text-xl font-extrabold text-[#FF0000]">
-                {APP_CONFIG.pilotPincode}
+                {stats?.backendConnected ? stats.activePostalCodesCount : 'Global Ready'}
               </p>
-              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                Garia · Patuli · Baghajatin
+              <p className="mt-0.5 flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+                <Globe className="h-3 w-3" /> Any ZIP / Postal Code
               </p>
             </div>
 
@@ -232,7 +234,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 {stats?.backendConnected ? stats.verifiedCreatorsCount : '0 (Live Sync Pending)'}
               </p>
               <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                48h Launch Target: {APP_CONFIG.launchSprintTargets.initialCreatorsGoal} creators
+                4-Point Local Vetting
               </p>
             </div>
 
@@ -244,7 +246,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 {stats?.backendConnected ? stats.activeBrandsCount : '0 (Live Sync Pending)'}
               </p>
               <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                48h Pitch Target: {APP_CONFIG.launchSprintTargets.initialRetailersGoal} retailers
+                Local Shops &amp; SMBs
               </p>
             </div>
 
@@ -281,9 +283,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Without Hyperlocal Network
               </span>
               <ul className="mt-4 space-y-3 text-sm text-neutral-700 dark:text-neutral-300">
-                <li>• Paying big-city influencers whose followers live 20+ km away and never visit your store.</li>
+                <li>• Paying broad influencers whose followers live far outside your delivery or store radius.</li>
                 <li>• No reliable way to check whether a creator’s views and engagement come from local residents.</li>
-                <li>• Manual DM chasing, missed deadlines, unapproved video edits, and messy cash settlements.</li>
+                <li>• Manual DM chasing, missed deadlines, unapproved video edits, and messy payouts.</li>
               </ul>
             </div>
 
@@ -292,7 +294,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 With {APP_CONFIG.brandName} Studio
               </span>
               <ul className="mt-4 space-y-3 text-sm text-neutral-700 dark:text-neutral-300">
-                <li>• Curated creator pool filtered by exact pincode ({APP_CONFIG.pilotPincode}+), niche, and engagement.</li>
+                <li>• Curated creator pool filtered by postal/ZIP code, city, niche, and engagement.</li>
                 <li>• Automated brief matchmaking, Google Calendar deadline sync, and Drive content pre-approval.</li>
                 <li>• Transparent, deterministic commission calculation with verified payout ledger.</li>
               </ul>
@@ -310,7 +312,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 Explore Vetted Local Creators by Category
               </h2>
               <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-                Filter real verified creators synced live from our curated database.
+                Filter real verified creators synced live across global postal zones.
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={() => onNavigate('/register/creator')}>
@@ -318,7 +320,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </Button>
           </div>
 
-          {/* Horizontal Scrollable YouTube Filter Chips */}
           <div className="mt-6 flex gap-2 overflow-x-auto pb-2 no-scrollbar">
             {APP_CONFIG.retailCategories.map((category) => {
               const active = selectedCategory === category;
@@ -344,7 +345,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-bold text-neutral-800 dark:bg-[#272727] dark:text-neutral-200">
                       <MapPin className="h-3 w-3 text-[#FF0000]" />
-                      {creator.pincode} · {creator.locality}
+                      {creator.postalCode} · {creator.city || creator.locality}
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#065FD4] dark:text-[#3EA6FF]">
                       <ShieldCheck className="h-3.5 w-3.5" />
@@ -380,12 +381,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <h3 className="mt-3 text-base font-bold text-neutral-900 dark:text-white">
                 {stats?.backendConnected
                   ? `No verified creators found in "${selectedCategory}" yet`
-                  : 'Curated 700084 Creator Pool Opening Now'}
+                  : 'Curated Global Creator Pool Opening Now'}
               </h3>
               <p className="mx-auto mt-1 max-w-lg text-sm text-neutral-600 dark:text-neutral-400">
                 {stats?.backendConnected
                   ? 'Try switching category chips above or apply as a local micro-influencer to be featured here.'
-                  : 'We display only real, Admin-verified creators from Google Sheets. Connect your backend or apply as one of the first 10 micro-influencers in Kolkata 700084.'}
+                  : 'We display only real, Admin-verified creators from Google Sheets. Connect your backend or apply as a local creator in your city today.'}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <Button size="sm" onClick={() => onNavigate('/register/creator')}>
@@ -413,17 +414,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
 
           <div className="mt-12 space-y-12">
-            {/* Feature 1 */}
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-6">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-[#FF0000]">
                   01 · Verified Supply Moat
                 </span>
                 <h3 className="mt-2 text-xl font-extrabold text-neutral-900 sm:text-2xl dark:text-white">
-                  Pincode-Level Creator Vetting &amp; Scoring
+                  Postal &amp; City Creator Vetting &amp; Scoring
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-400">
-                  Every creator is evaluated on local pincode presence, local audience ratio, engagement consistency, and content craft before appearing in brand match recommendations.
+                  Every creator is evaluated on local postal/city presence, local audience ratio, engagement consistency, and content craft before appearing in brand match recommendations.
                 </p>
               </div>
               <div className="lg:col-span-6">
@@ -431,7 +431,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
             </div>
 
-            {/* Feature 2 */}
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="order-2 lg:order-1 lg:col-span-6">
                 <MatchmakingIllustration />
@@ -441,15 +440,14 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   02 · Automated Matchmaking + Gemini AI
                 </span>
                 <h3 className="mt-2 text-xl font-extrabold text-neutral-900 sm:text-2xl dark:text-white">
-                  Instant Ranked Matches &amp; Regional Brief Hooks
+                  Instant Ranked Matches &amp; Localized Brief Hooks
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-400">
-                  Submit a campaign brief once—our deterministic scoring engine ranks matching local creators while Gemini free-tier AI helps craft Bengali &amp; English video angles.
+                  Submit a campaign brief once—our deterministic scoring engine ranks matching neighborhood creators while Gemini free-tier AI helps craft localized video angles.
                 </p>
               </div>
             </div>
 
-            {/* Feature 3 */}
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="lg:col-span-6">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -467,7 +465,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
               </div>
             </div>
 
-            {/* Feature 4 */}
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
               <div className="order-2 lg:order-1 lg:col-span-6">
                 <CommissionLedgerIllustration />
@@ -480,7 +477,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   Auditable Commission &amp; Creator Payout Splits
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-400">
-                  Every rupee is accounted for with deterministic math, human admin approval checkpoints, and full audit logging in Google Sheets.
+                  Every transaction is accounted for with deterministic math, human admin approval checkpoints, and full audit logging in Google Sheets.
                 </p>
               </div>
             </div>
@@ -505,7 +502,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               {
                 step: '01',
                 title: 'Submit Local Brief',
-                desc: 'Choose your target pincode (e.g., 700084), budget, and video deliverable format.',
+                desc: 'Choose your target postal/ZIP code, city, budget, and video deliverable format.',
               },
               {
                 step: '02',
@@ -581,7 +578,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 </p>
                 <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">{uc.goal}</p>
                 <p className="mt-3 text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                  Target Belt: {uc.area}
+                  Target Reach: {uc.area}
                 </p>
               </div>
             ))}
@@ -633,14 +630,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
                     </p>
                     <div className="mt-4 flex items-baseline gap-2">
                       <span className="font-mono-nums text-3xl font-extrabold text-neutral-900 dark:text-white">
-                        {formatINR(pkg.basePriceINR)}
-                      </span>
-                      <span className="font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
-                        ({formatUSDRef(pkg.basePriceINR)})
+                        {formatCurrency(pkg.basePrice, currency)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                      + {formatINR(pkg.managementFeeINR)} fixed management fee
+                      + {formatCurrency(pkg.managementFee, currency)} fixed management fee
                     </p>
 
                     <ul className="mt-5 space-y-2.5 text-sm text-neutral-700 dark:text-neutral-300">
@@ -675,7 +669,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* 10. HONEST PILOT FEEDBACK PLACEHOLDER (Zero Fabricated Testimonials) */}
+      {/* 10. HONEST PILOT FEEDBACK PLACEHOLDER */}
       <section className="border-y border-neutral-200 bg-white py-12 dark:border-neutral-800 dark:bg-[#141414]">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
           <Sparkles className="mx-auto h-7 w-7 text-[#FF0000]" />
@@ -751,10 +745,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </div>
           <div className="mt-6 flex flex-col items-center gap-2">
             <span className="text-xs text-neutral-400">
-              Know a local shop or creator in Kolkata {APP_CONFIG.pilotPincode}?
+              Know a local business or creator in your neighborhood?
             </span>
             <ShareButtons
-              shareText={`Check out ${APP_CONFIG.brandName} — connecting local businesses & micro-influencers in Kolkata 700084!`}
+              shareText={`Check out ${APP_CONFIG.brandName} — connecting local businesses & micro-influencers globally by postal code!`}
               shareUrl={currentOriginUrl}
             />
           </div>
