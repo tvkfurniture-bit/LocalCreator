@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 /**
- * 1. Hyperlocal Creator Vetting & Pincode Verification Visual
+ * 1. Hyperlocal Creator Vetting & Postal Verification Visual
  */
 export function VettingIllustration() {
   return (
@@ -28,9 +28,8 @@ export function VettingIllustration() {
         viewBox="0 0 340 175"
         className="w-full select-none"
         role="img"
-        aria-label="Creator vetting radar checking pincode match, local audience, engagement, and content quality"
+        aria-label="Creator vetting radar checking postal match, local audience, engagement, and content quality"
       >
-        {/* Radar Background */}
         <rect
           x="4"
           y="4"
@@ -41,17 +40,16 @@ export function VettingIllustration() {
         />
         <circle cx="92" cy="88" r="56" fill="#FF0000" fillOpacity="0.06" stroke="#FF0000" strokeOpacity="0.25" />
         <circle cx="92" cy="88" r="34" fill="#FF0000" fillOpacity="0.1" stroke="#FF0000" strokeOpacity="0.45" />
-        <circle cx="92" cy="88" r="14" fill="#FF0000" />
-        <text x="92" y="91" textAnchor="middle" fill="#FFFFFF" className="text-[8px] font-bold">
-          PIN
+        <circle cx="92" cy="88" r="15" fill="#FF0000" />
+        <text x="92" y="91" textAnchor="middle" fill="#FFFFFF" className="text-[7.5px] font-bold">
+          ZIP
         </text>
 
-        {/* Check Pillars */}
         <g transform="translate(172, 22)">
           <rect width="146" height="28" rx="8" className="fill-white dark:fill-[#212121]" stroke="#E5E5E5" strokeOpacity="0.5" />
           <circle cx="16" cy="14" r="6" fill="#10B981" />
           <text x="30" y="17" className="fill-neutral-800 dark:fill-neutral-100 text-[10px] font-semibold">
-            Pincode Presence Check
+            Postal &amp; City Presence
           </text>
         </g>
         <g transform="translate(172, 57)">
@@ -100,35 +98,32 @@ export function MatchmakingIllustration() {
         viewBox="0 0 340 175"
         className="w-full select-none"
         role="img"
-        aria-label="Workflow matching a local business brief to top ranked creators in the same pincode"
+        aria-label="Workflow matching a local business brief to top ranked creators in the same postal area"
       >
         <rect x="4" y="4" width="332" height="167" rx="14" className="fill-neutral-50 dark:fill-[#0F0F0F]" />
 
-        {/* Connection Curves */}
         <path d="M 96 88 C 130 88, 130 44, 175 44" fill="none" stroke="#FF0000" strokeWidth="2" />
         <path d="M 96 88 C 130 88, 130 88, 175 88" fill="none" stroke="#3EA6FF" strokeWidth="2" />
         <path d="M 96 88 C 130 88, 130 132, 175 132" fill="none" stroke="#10B981" strokeWidth="2" />
 
-        {/* Brand Brief Node */}
         <rect x="16" y="54" width="84" height="68" rx="12" fill="#0F0F0F" />
         <text x="58" y="82" textAnchor="middle" fill="#FFFFFF" className="text-[10px] font-bold">
-          Retail Brief
+          Local Brief
         </text>
         <text x="58" y="96" textAnchor="middle" fill="#AAAAAA" className="text-[8px]">
-          Pin · Budget · Niche
+          Postal · Budget · Niche
         </text>
 
-        {/* Ranked Creator Nodes */}
         <g transform="translate(176, 26)">
           <rect width="146" height="34" rx="9" className="fill-white dark:fill-[#212121]" stroke="#FF0000" strokeWidth="1.5" />
           <text x="12" y="21" className="fill-neutral-900 dark:fill-white text-[10px] font-bold">
-            Rank #1 · Exact Pin
+            Rank #1 · Exact Postal
           </text>
         </g>
         <g transform="translate(176, 71)">
           <rect width="146" height="34" rx="9" className="fill-white dark:fill-[#212121]" stroke="#3EA6FF" strokeWidth="1.5" />
           <text x="12" y="21" className="fill-neutral-900 dark:fill-white text-[10px] font-bold">
-            Rank #2 · Niche Match
+            Rank #2 · City &amp; Niche
           </text>
         </g>
         <g transform="translate(176, 116)">
@@ -242,14 +237,13 @@ export function CommissionLedgerIllustration() {
 export function StudioShowcaseIllustration() {
   return (
     <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xl dark:border-neutral-800 dark:bg-[#181818]">
-      {/* Window Chrome */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-[#212121]">
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-[#FF0000]" />
           <span className="h-3 w-3 rounded-full bg-amber-400" />
           <span className="h-3 w-3 rounded-full bg-emerald-500" />
           <span className="ml-2 text-xs font-bold text-neutral-800 dark:text-neutral-200">
-            PinReach Studio · Multi-Role Command Workspace
+            Local Creator Studio · Multi-Role Command Workspace
           </span>
         </div>
         <span className="rounded-full bg-neutral-200 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
@@ -257,18 +251,16 @@ export function StudioShowcaseIllustration() {
         </span>
       </div>
 
-      {/* Responsive Studio Layout Mockup */}
       <div className="grid grid-cols-1 md:grid-cols-12">
-        {/* Mini YouTube Studio Rail */}
         <div className="border-b border-neutral-200 bg-neutral-50/70 p-4 md:col-span-3 md:border-r md:border-b-0 dark:border-neutral-800 dark:bg-[#141414]">
           <div className="mb-3 flex items-center gap-2 text-xs font-extrabold text-[#FF0000]">
             <MapPin className="h-4 w-4" />
-            <span>PIN 700084 PILOT</span>
+            <span>GLOBAL NETWORK</span>
           </div>
           <div className="flex gap-2 overflow-x-auto md:flex-col no-scrollbar">
             {[
               'Command Overview',
-              '48h Launch Leads',
+              'Launch & Leads',
               'Creator Vetting',
               'Campaign Matches',
               'Drive Content Vault',
@@ -289,12 +281,11 @@ export function StudioShowcaseIllustration() {
           </div>
         </div>
 
-        {/* Workspace Preview Content */}
         <div className="p-5 md:col-span-9">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: 'Target Creators', val: '10 (48h Goal)' },
-              { label: 'Target Retailers', val: '5 (48h Goal)' },
+              { label: 'Creator Coverage', val: 'Global Postal' },
+              { label: 'Matching Engine', val: 'Postal + City' },
               { label: 'Commission Split', val: 'Deterministic' },
               { label: 'Data Store', val: 'Google Sheets' },
             ].map((card) => (
@@ -319,7 +310,7 @@ export function StudioShowcaseIllustration() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {[
                 '1. Brief Submitted',
-                '2. Pincode Match',
+                '2. Postal & City Match',
                 '3. Calendar Synced',
                 '4. Drive Draft Review',
                 '5. Published & Settled',
