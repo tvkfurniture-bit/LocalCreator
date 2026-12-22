@@ -3,8 +3,9 @@ import {
   Award,
   CheckCircle2,
   FileUp,
-  IndianRupee,
+  Globe,
   Inbox,
+  IndianRupee,
   LayoutDashboard,
   Share2,
   ShieldCheck,
@@ -13,14 +14,15 @@ import {
   Video,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../services/apiClient';
 import type { CreatorDashboardPayload } from '../../types';
 import {
   formatCompactCount,
-  formatDateIST,
-  formatINR,
-  isValidIndianPincode,
+  formatCurrency,
+  formatDateLocal,
+  isValidPostalCode,
   sanitizeSafeUrl,
 } from '../../utils/formatters';
 import { DashboardLayout, type DashboardNavItem } from '../../components/layout/DashboardLayout';
@@ -41,6 +43,7 @@ interface CreatorDashboardPageProps {
 }
 
 export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) {
+  const { currency } = useAuth();
   const { showToast, confirmAction } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
@@ -65,8 +68,10 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
   const [uploading, setUploading] = useState(false);
 
   // Profile Metrics Update State
-  const [editPincode, setEditPincode] = useState('');
+  const [editPostalCode, setEditPostalCode] = useState('');
   const [editLocality, setEditLocality] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const [editCountry, setEditCountry] = useState('United States');
   const [editFollowers, setEditFollowers] = useState('');
   const [editAvgViews, setEditAvgViews] = useState('');
   const [editEngRate, setEditEngRate] = useState('');
@@ -81,13 +86,15 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
     if (res.success && res.data) {
       setData(res.data);
       const cr = res.data.creator;
-      setEditPincode(cr.pincode);
-      setEditLocality(cr.locality);
-      setEditFollowers(String(cr.followersCount));
-      setEditAvgViews(String(cr.avgViews));
-      setEditEngRate(String(cr.engagementRatePct));
-      setEditLocalAud(String(cr.localAudiencePct));
-      setEditBaseRate(String(cr.baseRateINR));
+      setEditPostalCode(cr.postalCode || '');
+      setEditLocality(cr.locality || '');
+      setEditCity(cr.city || '');
+      setEditCountry(cr.country || 'United States');
+      setEditFollowers(String(cr.followersCount || 0));
+      setEditAvgViews(String(cr.avgViews || 0));
+      setEditEngRate(String(cr.engagementRatePct || 0));
+      setEditLocalAud(String(cr.localAudiencePct || 0));
+      setEditBaseRate(String(cr.baseRate || 0));
     } else {
       setErrorMsg(res.error?.message || 'Unable to load Creator Studio.');
     }
@@ -103,19 +110,19 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
     [data]
   );
 
-  const totalPaidINR = useMemo(
+  const totalPaid = useMemo(
     () =>
       (data?.transactions || [])
         .filter((t) => t.creatorPayoutStatus === 'Paid')
-        .reduce((sum, t) => sum + t.creatorPayoutINR, 0),
+        .reduce((sum, t) => sum + (t.creatorPayout || 0), 0),
     [data]
   );
 
-  const pendingPayoutINR = useMemo(
+  const pendingPayout = useMemo(
     () =>
       (data?.transactions || [])
         .filter((t) => t.creatorPayoutStatus !== 'Paid')
-        .reduce((sum, t) => sum + t.creatorPayoutINR, 0),
+        .reduce((sum, t) => sum + (t.creatorPayout || 0), 0),
     [data]
   );
 
@@ -137,7 +144,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
     if (decision === 'Declined') {
       const ok = await confirmAction({
         title: 'Decline Campaign Invite?',
-        message: 'Declining frees this slot for another local creator in your pincode.',
+        message: 'Declining frees this slot for another local creator in your area.',
         confirmLabel: 'Decline Invite',
         destructive: true,
       });
@@ -149,7 +156,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
     const res = await apiClient.respondToInvite({
       matchId,
       decision,
-      quotedRateINR: Number.isFinite(quoted) && quoted > 0 ? Math.round(quoted) : undefined,
+      quotedRate: Number.isFinite(quoted) && quoted > 0 ? Math.round(quoted) : undefined,
     });
     setBusyId('');
 
@@ -175,7 +182,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
 
     if (file.size > APP_CONFIG.financials.maxDirectUploadBytes) {
       showToast(
-        'File exceeds the 4 MB Google Apps Script direct upload limit. Please paste an unlisted Drive/YouTube link instead.',
+        'File exceeds the 4 MB Google Apps Script direct upload limit. Please paste an unlisted Drive/YouTube/video link instead.',
         'warning'
       );
       e.target.value = '';
@@ -244,20 +251,22 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
 
   const handleSaveMetrics = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isValidIndianPincode(editPincode)) {
-      showToast('Enter a valid 6-digit Indian pincode.', 'error');
+    if (!isValidPostalCode(editPostalCode)) {
+      showToast('Enter a valid postal or ZIP code.', 'error');
       return;
     }
 
     setSavingMetrics(true);
     const res = await apiClient.updateCreatorMetrics({
-      pincode: editPincode.trim(),
+      postalCode: editPostalCode.trim(),
       locality: editLocality.trim(),
+      city: editCity.trim(),
+      country: editCountry.trim(),
       followersCount: Math.max(0, Number(editFollowers) || 0),
       avgViews: Math.max(0, Number(editAvgViews) || 0),
       engagementRatePct: Math.max(0, Number(editEngRate) || 0),
       localAudiencePct: Math.min(100, Math.max(0, Number(editLocalAud) || 0)),
-      baseRateINR: Math.max(0, Number(editBaseRate) || 0),
+      baseRate: Math.max(0, Number(editBaseRate) || 0),
     });
     setSavingMetrics(false);
 
@@ -274,7 +283,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
     await loadDashboard();
   };
 
-  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://pinreach.in';
+  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://localcreator.app';
   const creatorReferralUrl = `${shareOrigin}/#/register/creator?ref=${data?.creator?.referralCode || ''}`;
 
   return (
@@ -282,7 +291,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
       title={data?.creator?.handlePrimary || 'Creator Studio'}
       subtitle={
         data?.creator
-          ? `${data.creator.platform} · Pincode ${data.creator.pincode} (${data.creator.locality})`
+          ? `${data.creator.platform} · Postal ${data.creator.postalCode} (${data.creator.city}, ${data.creator.country})`
           : 'Manage local brand invites, Drive deliverables & payouts'
       }
       navItems={navItems}
@@ -325,7 +334,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                       Verification Status: {data.creator.verificationStatus}
                     </p>
                     <p className="text-xs text-amber-800 dark:text-amber-300">
-                      Our operations team verifies pincode presence and local audience quality before enabling campaign invites.
+                      Our operations team verifies your postal presence and local audience density before enabling campaign invites.
                     </p>
                   </div>
                 </div>
@@ -359,10 +368,10 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                     icon={<Video className="h-5 w-5 text-amber-500" />}
                   />
                   <StatCard
-                    label="Earned (Settled)"
-                    value={formatINR(totalPaidINR)}
-                    subtext={`Pending approval/payout: ${formatINR(pendingPayoutINR)}`}
-                    icon={<IndianRupee className="h-5 w-5 text-emerald-500" />}
+                    label={`Earned (${currency})`}
+                    value={formatCurrency(totalPaid, currency)}
+                    subtext={`Pending payout: ${formatCurrency(pendingPayout, currency)}`}
+                    icon={<Globe className="h-5 w-5 text-emerald-500" />}
                   />
                 </div>
 
@@ -407,7 +416,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                   <EmptyState
                     icon={<Inbox className="h-6 w-6 text-neutral-400" />}
                     title="No Campaign Invitations Yet"
-                    description="When a local business in your pincode launches a brief matching your niche, it will appear here."
+                    description="When a local business in your postal code or city launches a brief matching your niche, it will appear here."
                   />
                 ) : (
                   data.invites.map((inv) => (
@@ -422,8 +431,8 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                           </h3>
                           {inv.campaign && (
                             <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
-                              Pin {inv.campaign.targetPincode} · {inv.campaign.deliverableType} · Due{' '}
-                              {formatDateIST(inv.campaign.dueDate)}
+                              {inv.campaign.targetPostalCode}, {inv.campaign.targetCity} · {inv.campaign.deliverableType} · Due{' '}
+                              {formatDateLocal(inv.campaign.dueDate)}
                             </p>
                           )}
                         </div>
@@ -443,14 +452,14 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                               htmlFor={`quote-${inv.matchId}`}
                               className="text-xs font-semibold text-neutral-600 dark:text-neutral-400"
                             >
-                              Your Quote (INR):
+                              Your Quote ({currency}):
                             </label>
                             <input
                               id={`quote-${inv.matchId}`}
                               type="number"
-                              min={500}
-                              placeholder={String(data.creator.baseRateINR)}
-                              value={quoteMap[inv.matchId] ?? String(inv.quotedRateINR || data.creator.baseRateINR)}
+                              min={10}
+                              placeholder={String(data.creator.baseRate)}
+                              value={quoteMap[inv.matchId] ?? String(inv.quotedRate || data.creator.baseRate)}
                               onChange={(e) =>
                                 setQuoteMap((prev) => ({ ...prev, [inv.matchId]: e.target.value }))
                               }
@@ -499,7 +508,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-mono-nums text-xs text-neutral-500">
-                              {c.campaignId} · Pin {c.targetPincode}
+                              {c.campaignId} · {c.targetPostalCode}, {c.targetCity}
                             </span>
                             <h3 className="mt-1 text-base font-extrabold text-neutral-900 dark:text-white">
                               {c.title}
@@ -508,7 +517,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                           <StatusBadge status={c.status} />
                         </div>
                         <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
-                          {c.deliverableType} · Due {formatDateIST(c.dueDate)}
+                          {c.deliverableType} · Due {formatDateLocal(c.dueDate)}
                         </p>
                         <div className="mt-4">
                           <Button
@@ -570,7 +579,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
               <div className="yt-surface overflow-hidden rounded-2xl border">
                 <div className="border-b border-neutral-200 px-5 py-4 dark:border-neutral-800">
                   <h2 className="text-base font-bold text-neutral-900 dark:text-white">
-                    Deterministic Creator Payout Ledger
+                    Deterministic Creator Payout Ledger ({currency})
                   </h2>
                 </div>
                 {data.transactions.length === 0 ? (
@@ -592,9 +601,9 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                           <tr key={tx.transactionId}>
                             <td className="px-5 py-3.5 font-mono-nums text-xs">{tx.transactionId}</td>
                             <td className="px-5 py-3.5 font-mono-nums text-xs">{tx.campaignId}</td>
-                            <td className="px-5 py-3.5 font-mono-nums">{formatINR(tx.grossBudgetINR)}</td>
+                            <td className="px-5 py-3.5 font-mono-nums">{formatCurrency(tx.grossBudget, currency)}</td>
                             <td className="px-5 py-3.5 font-mono-nums font-bold text-emerald-600 dark:text-emerald-400">
-                              {formatINR(tx.creatorPayoutINR)}
+                              {formatCurrency(tx.creatorPayout, currency)}
                             </td>
                             <td className="px-5 py-3.5">
                               <StatusBadge status={tx.creatorPayoutStatus} />
@@ -612,24 +621,34 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
             {activeTab === 'profile' && (
               <div className="yt-surface rounded-2xl border p-6">
                 <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                  Update Pincode &amp; Channel Metrics
+                  Update Postal &amp; Channel Metrics
                 </h2>
                 <form onSubmit={(e) => void handleSaveMetrics(e)} className="mt-5 space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Input
-                      label="Active Pincode"
+                      label="Postal / ZIP Code"
                       required
-                      maxLength={6}
-                      value={editPincode}
-                      onChange={(e) => setEditPincode(e.target.value)}
+                      value={editPostalCode}
+                      onChange={(e) => setEditPostalCode(e.target.value)}
                     />
                     <Input
-                      label="Locality"
+                      label="City"
                       required
-                      value={editLocality}
-                      onChange={(e) => setEditLocality(e.target.value)}
+                      value={editCity}
+                      onChange={(e) => setEditCity(e.target.value)}
+                    />
+                    <Input
+                      label="Country"
+                      required
+                      value={editCountry}
+                      onChange={(e) => setEditCountry(e.target.value)}
                     />
                   </div>
+                  <Input
+                    label="Neighborhood / Locality"
+                    value={editLocality}
+                    onChange={(e) => setEditLocality(e.target.value)}
+                  />
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <Input
                       label="Followers"
@@ -663,7 +682,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                     />
                   </div>
                   <Input
-                    label="Base Rate per Short/Reel (INR)"
+                    label={`Base Rate per Video (${currency})`}
                     type="number"
                     min={0}
                     value={editBaseRate}
@@ -680,10 +699,10 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
             {activeTab === 'referrals' && (
               <div className="yt-surface rounded-2xl border p-6">
                 <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                  Refer Local Creators in {data.creator.pincode}
+                  Refer Fellow Local Creators
                 </h2>
                 <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                  Help grow your local creator community. Earn {formatINR(APP_CONFIG.financials.referralRewardINR)} referral credit when an invited creator completes their first verified campaign.
+                  Help grow your neighborhood creator community. Earn {formatCurrency(APP_CONFIG.financials.referralRewardAmount, currency)} referral credit when an invited creator completes their first verified campaign.
                 </p>
                 <div className="mt-4 rounded-xl bg-neutral-50 p-4 dark:bg-[#212121]">
                   <p className="font-mono-nums break-all text-xs font-bold text-neutral-900 dark:text-white">
@@ -692,7 +711,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
                 </div>
                 <div className="mt-4">
                   <ShareButtons
-                    shareText={`Join ${APP_CONFIG.brandName} as a local micro-influencer and earn from nearby brands!`}
+                    shareText={`Join ${APP_CONFIG.brandName} as a local micro-influencer and get paid for brand deals in your city!`}
                     shareUrl={creatorReferralUrl}
                   />
                 </div>
@@ -710,12 +729,12 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
       >
         <form onSubmit={(e) => void handleSubmitDeliverable(e)} className="space-y-4">
           <TextArea
-            label="Post Caption & Store Tagging Notes"
+            label="Post Caption & Location Tagging Notes"
             required
             rows={2}
             value={captionText}
             onChange={(e) => setCaptionText(e.target.value)}
-            placeholder="Caption draft, Bengali/English hashtags, and store location tag..."
+            placeholder="Caption draft, relevant tags, and store location pin..."
           />
 
           <div className="rounded-xl border border-dashed border-neutral-300 p-4 dark:border-neutral-700">
@@ -738,7 +757,7 @@ export function CreatorDashboardPage({ onNavigate }: CreatorDashboardPageProps) 
           </div>
 
           <Input
-            label="Or Paste Unlisted Google Drive / Draft Link (Recommended for > 4 MB HD Video)"
+            label="Or Paste Unlisted Google Drive / Video Link (Recommended for > 4 MB HD Video)"
             type="url"
             value={externalDraftUrl}
             onChange={(e) => setExternalDraftUrl(e.target.value)}
