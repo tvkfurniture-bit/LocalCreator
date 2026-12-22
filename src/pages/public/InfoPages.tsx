@@ -45,23 +45,23 @@ interface InfoPagesProps {
 const ALL_FAQS = [
   {
     group: 'Businesses',
-    q: 'How quickly can my local business launch a campaign in my city?',
-    a: 'Submit your brief after registering as a Brand. Once verified creators in your postal code or city accept the invitation and your selected creator is confirmed, drafts typically enter production within 48 hours.',
+    q: 'How quickly can my local business launch a campaign?',
+    a: 'Submit your brief after registering as a Brand. Once verified creators in your postal code or city accept the invitation and your selected creator is confirmed, production drafts typically arrive within 48 to 72 hours.',
   },
   {
     group: 'Businesses',
-    q: 'What if there are fewer than 3 creators in my exact postal or ZIP code?',
-    a: 'Our matchmaking engine prioritizes your exact postal code first and automatically suggests vetted creators in adjacent postal zones and within your broader city so your campaign stays on schedule.',
+    q: 'What if there are few creators in my exact postal / ZIP code?',
+    a: 'Our matchmaking engine prioritizes your exact postal code first and automatically expands to adjacent postal areas and your broader city so your campaign never stalls.',
   },
   {
     group: 'Creators',
-    q: 'How many followers do I need to apply as a micro-influencer?',
-    a: 'We welcome hyperlocal nano and micro creators (typically 1,000 to 50,000 followers) whose audience actively engages from local neighborhoods and cities worldwide.',
+    q: 'How many followers do I need to apply as a local creator?',
+    a: 'We welcome nano- and micro-creators (typically 1,000 to 50,000 followers) whose audience is concentrated in their local city and neighborhood.',
   },
   {
     group: 'Creators',
     q: 'How do creators submit draft videos and receive payouts?',
-    a: 'Lightweight drafts (up to 4 MB) upload directly to your campaign Google Drive folder through the Creator Portal, or you can attach an unlisted Drive link for larger HD videos. Once approved and published, Admin settles payouts transparently in the ledger.',
+    a: 'Lightweight drafts (up to 4 MB) upload directly to your campaign Google Drive folder through the Creator Portal, or you can attach an unlisted Drive or video link for large 4K files. Once approved and published, the payout is recorded and settled via the verified platform ledger.',
   },
   {
     group: 'Pricing',
@@ -71,7 +71,7 @@ const ALL_FAQS = [
   {
     group: 'Platform',
     q: 'Where is my campaign data and uploaded media stored?',
-    a: 'Structured campaign records are stored in Google Sheets and uploaded deliverables are stored in controlled Google Drive folders with role-based access enforced by Google Apps Script.',
+    a: 'Structured campaign records are stored in Google Sheets and uploaded deliverables are stored in access-controlled Google Drive folders managed securely by Google Apps Script.',
   },
 ];
 
@@ -85,7 +85,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
   const [email, setEmail] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [city, setCity] = useState('');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState('United States');
   const [category, setCategory] = useState<string>(APP_CONFIG.retailCategories[1]);
   const [notes, setNotes] = useState('');
   const [submittingLead, setSubmittingLead] = useState(false);
@@ -115,7 +115,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
       return;
     }
     if (!isValidGlobalPhone(phone)) {
-      showToast('Please enter a valid international phone number (7–15 digits).', 'error');
+      showToast('Please enter a valid phone number (7-15 digits with optional country code).', 'error');
       return;
     }
     if (!isValidEmail(email)) {
@@ -123,11 +123,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
       return;
     }
     if (!isValidPostalCode(postalCode)) {
-      showToast('Please enter a valid postal / ZIP code (e.g., 10001, SW1A 1AA, 700084).', 'error');
-      return;
-    }
-    if (!city.trim() || !country.trim()) {
-      showToast('Please enter your city and country.', 'error');
+      showToast('Please enter a valid postal or ZIP code.', 'error');
       return;
     }
 
@@ -138,7 +134,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
       phone: phone.trim(),
       email: email.trim(),
       postalCode: postalCode.trim(),
-      city: city.trim(),
+      city: city.trim() || 'Local City',
       country: country.trim(),
       category,
       notes: notes.trim(),
@@ -148,14 +144,11 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
 
     if (res.success && res.data) {
       setLeadSubmittedId(res.data.leadId);
-      showToast('Inquiry submitted! Our team will follow up shortly.', 'success');
+      showToast('Inquiry submitted! Our local desk will follow up shortly.', 'success');
       setBusinessName('');
       setContactName('');
       setPhone('');
       setEmail('');
-      setPostalCode('');
-      setCity('');
-      setCountry('');
       setNotes('');
     } else {
       showToast(res.error?.message || 'Unable to submit inquiry right now.', 'error');
@@ -184,15 +177,15 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               <ol className="mt-5 space-y-4 text-sm text-neutral-700 dark:text-neutral-300">
                 <li>
                   <strong className="text-neutral-900 dark:text-white">1. Register &amp; Submit Brief:</strong>{' '}
-                  Specify your target postal/ZIP code, city, budget, and campaign goal (walk-ins, local offer, store tour).
+                  Specify your target postal code, city, budget, and goal (walk-ins, offer awareness, store tour).
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">2. Review Ranked Creator Matches:</strong>{' '}
-                  See verified local creators scored by postal &amp; city fit, engagement rate, and past delivery.
+                  See verified local creators scored by postal proximity, engagement rate, and past delivery.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">3. Approve Draft in Drive Vault:</strong>{' '}
-                  Inspect uploaded draft Reels/Shorts before publishing and request edits if required.
+                  Inspect uploaded draft Shorts/Reels before publishing and request edits if required.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">4. Track Results &amp; Settle:</strong>{' '}
@@ -212,19 +205,19 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               <ol className="mt-5 space-y-4 text-sm text-neutral-700 dark:text-neutral-300">
                 <li>
                   <strong className="text-neutral-900 dark:text-white">1. Apply With Local Metrics:</strong>{' '}
-                  Submit your postal code, city, YouTube/Instagram/TikTok/Facebook handle, average views, and base rate.
+                  Submit your postal code, city, social handles, average views, and base rate.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">2. Get Verified:</strong>{' '}
-                  Operations reviews audience locality and content craft to assign your verified quality score.
+                  Admin reviews audience locality and content craft to assign your verified quality score.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">3. Accept Invites &amp; Deliver:</strong>{' '}
-                  Accept local briefs, sync deadlines to Google Calendar, and upload drafts for review.
+                  Accept neighborhood briefs, sync deadlines to Google Calendar, and upload drafts for review.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">4. Earn Transparently:</strong>{' '}
-                  Receive deterministic payouts and earn referral credits for bringing fellow neighborhood creators.
+                  Receive deterministic payouts and earn referral rewards for onboarding fellow local creators.
                 </li>
               </ol>
               <div className="mt-6">
@@ -251,32 +244,32 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           <div className="yt-surface rounded-2xl border p-6 sm:p-10">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-[#FF0000] dark:bg-red-950/50">
               <Globe className="h-3.5 w-3.5" />
-              Global Hyperlocal Architecture
+              Global Hyperlocal Vision
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">
-              Built for Every Neighborhood, City &amp; Postal Code Worldwide.
+              Connecting Local Businesses and Neighborhood Creators Worldwide
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
-              {APP_CONFIG.brandName} bridges the gap between neighborhood businesses and authentic local content creators globally. While broad ad platforms optimize for wide impressions, local businesses need buyers who can visit their storefront or order locally within minutes.
+              {APP_CONFIG.brandName} is built on a simple insight: marketing delivers the highest ROI when it reaches the community right outside a storefront. While conventional influencer marketing focuses on global vanity metrics, local businesses need buyers within their immediate neighborhood.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {[
               {
-                phase: 'Stage 1 · Neighborhood Density',
-                title: 'Postal-Level Creator Seeding',
-                desc: 'Onboard and verify micro-influencers within targeted postal/ZIP zones and match them with pioneering neighborhood retail stores.',
+                phase: 'Neighborhood Density',
+                title: 'Postal-Level Curation',
+                desc: 'Onboard and verify micro-influencers with verified neighborhood followers in each target postal code and district.',
               },
               {
-                phase: 'Stage 2 · Metro Networks',
-                title: 'Multi-District City Coverage',
-                desc: 'Expand across adjacent postal districts inside major metropolitan hubs using localized language hooks and automated workflows.',
+                phase: 'City Scale',
+                title: 'Multi-City Network',
+                desc: 'Expand city-by-city across regional retail hubs with standardized matching, calendar sync, and Drive approval vaults.',
               },
               {
-                phase: 'Stage 3 · Global Marketplace',
-                title: 'Cross-Border Local Commerce',
-                desc: 'Empower regional partners worldwide with multi-currency billing, verified local creator pools, and monthly merchant subscriptions.',
+                phase: 'Global Marketplace',
+                title: 'Every Local Streetfront',
+                desc: 'Empower retail businesses anywhere in the world to activate nearby creators through automated, deterministic campaigns.',
               },
             ].map((item) => (
               <div key={item.phase} className="yt-card-interactive rounded-2xl p-6">
@@ -297,7 +290,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
 
   if (page === 'contact') {
     const waDirect = buildWhatsAppShareUrl(
-      `Hello ${APP_CONFIG.brandName} Team, I would like to discuss a local influencer campaign in my city.`,
+      `Hello ${APP_CONFIG.brandName} Team, I would like to discuss a local creator campaign for my business.`,
       APP_CONFIG.contact.whatsappNumber
     );
 
@@ -307,17 +300,17 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
               <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
-                Partner With {APP_CONFIG.brandName}
+                Contact {APP_CONFIG.brandName} Operations
               </h1>
               <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                Own a local shop, cafe, clinic, or salon anywhere in the world? Submit your details and our team will prepare a tailored local creator shortlist and partnership package.
+                Own a local shop, cafe, clinic, or service business? Submit your details to receive a tailored local creator shortlist and campaign proposal.
               </p>
 
               <div className="yt-surface space-y-4 rounded-2xl border p-5 text-sm">
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#FF0000]" />
                   <div>
-                    <p className="font-bold text-neutral-900 dark:text-white">Coverage</p>
+                    <p className="font-bold text-neutral-900 dark:text-white">Coverage Area</p>
                     <p className="text-neutral-600 dark:text-neutral-400">
                       {APP_CONFIG.contact.officeArea}
                     </p>
@@ -351,7 +344,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>Chat Directly on WhatsApp</span>
+                <span>Chat on WhatsApp</span>
               </a>
             </div>
 
@@ -364,7 +357,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                   <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
                     <div>
-                      <p className="font-bold">Inquiry Logged in Google Sheets</p>
+                      <p className="font-bold">Inquiry Logged Successfully</p>
                       <p className="font-mono-nums text-xs">Reference ID: {leadSubmittedId}</p>
                     </div>
                   </div>
@@ -377,24 +370,24 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       required
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="e.g., Midtown Artisan Bakery"
+                      placeholder="e.g., Downtown Coffee Co."
                     />
                     <Input
-                      label="Your Name"
+                      label="Contact Name"
                       required
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="e.g., Jordan Patel"
+                      placeholder="e.g., Alex Morgan"
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input
-                      label="Phone / WhatsApp (with Country Code)"
+                      label="Phone / Mobile Number"
                       required
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+1 555 019 2026"
+                      placeholder="With country code (e.g., +1...)"
                     />
                     <Input
                       label="Email Address"
@@ -402,14 +395,13 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="owner@business.com"
+                      placeholder="contact@business.com"
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Input
                       label="Postal / ZIP Code"
                       required
-                      maxLength={12}
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
                       placeholder={APP_CONFIG.defaultPostalExample}
@@ -419,14 +411,14 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="e.g., New York, London, Kolkata"
+                      placeholder="City name"
                     />
                     <Input
                       label="Country"
                       required
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
-                      placeholder="e.g., USA, UK, India"
+                      placeholder="Country"
                     />
                   </div>
                   <Select
@@ -438,14 +430,14 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       .map((c) => ({ value: c, label: c }))}
                   />
                   <TextArea
-                    label="Campaign Goal or Offer Details"
+                    label="Campaign Goal or Promotional Focus"
                     rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Tell us about your upcoming promotion, target dates, or preferred language..."
+                    placeholder="Tell us about your upcoming offer, target audience, and preferred video formats..."
                   />
                   <Button type="submit" loading={submittingLead} className="w-full sm:w-auto">
-                    Send Partnership Request
+                    Send Proposal Request
                   </Button>
                 </form>
               </div>
@@ -465,7 +457,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               Frequently Asked Questions
             </h1>
             <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-              Answers for local businesses, micro-influencers, pricing, and Google-backed privacy.
+              Everything you need to know about Local Creator matching, verification, and pricing.
             </p>
           </div>
 
@@ -531,24 +523,22 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
     );
   }
 
-  const legalContent: Record<
-    'privacy' | 'terms' | 'cookie-policy',
-    { title: string; sections: Array<{ heading: string; body: string }> }
-  > = {
+  // Legal Pages: Privacy, Terms, Cookie & Storage Policy
+  const legalContent: Record<'privacy' | 'terms' | 'cookie-policy', { title: string; sections: Array<{ heading: string; body: string }> }> = {
     privacy: {
       title: 'Privacy Policy',
       sections: [
         {
           heading: '1. Information We Collect',
-          body: 'When you register as a Local Business, apply as a Micro-Influencer, or submit an inquiry, we collect business contact details, postal/ZIP codes, city and country locations, social channel URLs, campaign briefs, and submitted deliverable links.',
+          body: 'When you register as a Local Business, apply as a Creator, or submit an inquiry, we collect business contact details, postal/ZIP codes, city, social channel URLs, campaign briefs, and submitted deliverable links.',
         },
         {
           heading: '2. How Your Data Is Stored & Secured',
-          body: 'Authoritative records are stored in access-restricted Google Sheets managed by Google Apps Script, and campaign deliverables are stored in Google Drive. Passwords are salted and hashed with SHA-256 prior to storage. We never sell user data to third-party brokers.',
+          body: 'Authoritative records are stored in access-restricted Google Sheets managed by Google Apps Script, and campaign deliverables are stored in Google Drive. Passwords are salted and hashed with SHA-256 prior to storage. We never sell user data.',
         },
         {
           heading: '3. AI Processing Boundaries',
-          body: 'Where Gemini AI assistance is used for brief structuring or match rationales, personal phone numbers, passwords, and payment references are excluded from prompts.',
+          body: 'Where Gemini AI assistance is used for brief structuring or match rationales, personal phone numbers, passwords, and payment references are strictly excluded from prompts.',
         },
       ],
     },
@@ -578,7 +568,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
         },
         {
           heading: '2. Essential Browser Storage Only',
-          body: 'We use browser sessionStorage solely to hold your temporary opaque authentication session token (localcreator_session_token) during an active login, and localStorage solely to remember your Light/Dark Studio theme (localcreator_theme), language choice (localcreator_lang), and display currency (localcreator_currency).',
+          body: 'We use browser sessionStorage solely to hold your temporary opaque authentication session token (localcreator_session_token) during an active login, and localStorage solely to remember your Light/Dark Studio theme (localcreator_theme), preferred currency (localcreator_currency), and language choice (localcreator_lang).',
         },
       ],
     },
@@ -611,7 +601,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           </div>
           <div className="mt-8 border-t border-neutral-200 pt-5 dark:border-neutral-800">
             <Button variant="outline" size="sm" onClick={() => onNavigate('/contact')} icon={<Sparkles className="h-4 w-4" />}>
-              Questions? Contact Our Global Operations Desk
+              Questions? Contact Our Global Desk
             </Button>
           </div>
         </div>
