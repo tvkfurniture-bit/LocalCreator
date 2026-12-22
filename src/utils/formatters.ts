@@ -1,54 +1,61 @@
 import { APP_CONFIG } from '../config/appConfig';
-import type { DeterministicFinancialBreakdown } from '../types';
+import type { CurrencyCode, DeterministicFinancialBreakdown } from '../types';
 
 /**
- * Deterministic financial & commission breakdown.
- * Invariant 1: platformCommissionINR + creatorPayoutINR === grossBudgetINR
- * Invariant 2: totalBrandPayableINR === grossBudgetINR + managementFeeINR
- * Invariant 3: platformTotalRevenueINR === platformCommissionINR + managementFeeINR
+ * Deterministic financial & commission breakdown (base currency units).
+ * Invariant 1: platformCommission + creatorPayout === grossBudget
+ * Invariant 2: totalBrandPayable === grossBudget + managementFee
+ * Invariant 3: platformTotalRevenue === platformCommission + managementFee
  */
 export function calculateDeterministicFinancials(
-  grossBudgetINR: number,
+  grossBudget: number,
   commissionPct: number = APP_CONFIG.financials.defaultCommissionPct,
-  managementFeeINR: number = APP_CONFIG.financials.defaultManagementFeeINR
+  managementFee: number = APP_CONFIG.financials.defaultManagementFee
 ): DeterministicFinancialBreakdown {
-  const safeBudget = Number.isFinite(grossBudgetINR) ? Math.max(0, Math.round(grossBudgetINR)) : 0;
+  const safeBudget = Number.isFinite(grossBudget) ? Math.max(0, Math.round(grossBudget)) : 0;
   const safePct = Number.isFinite(commissionPct)
     ? Math.min(50, Math.max(0, Number(commissionPct)))
     : APP_CONFIG.financials.defaultCommissionPct;
-  const safeMgmtFee = Number.isFinite(managementFeeINR)
-    ? Math.max(0, Math.round(managementFeeINR))
+  const safeMgmtFee = Number.isFinite(managementFee)
+    ? Math.max(0, Math.round(managementFee))
     : 0;
 
-  const platformCommissionINR = Math.round((safeBudget * safePct) / 100);
-  const creatorPayoutINR = safeBudget - platformCommissionINR;
-  const totalBrandPayableINR = safeBudget + safeMgmtFee;
-  const platformTotalRevenueINR = platformCommissionINR + safeMgmtFee;
+  const platformCommission = Math.round((safeBudget * safePct) / 100);
+  const creatorPayout = safeBudget - platformCommission;
+  const totalBrandPayable = safeBudget + safeMgmtFee;
+  const platformTotalRevenue = platformCommission + safeMgmtFee;
 
   return {
-    grossBudgetINR: safeBudget,
+    grossBudget: safeBudget,
     commissionPct: safePct,
-    platformCommissionINR,
-    managementFeeINR: safeMgmtFee,
-    creatorPayoutINR,
-    totalBrandPayableINR,
-    platformTotalRevenueINR,
+    platformCommission,
+    managementFee: safeMgmtFee,
+    creatorPayout,
+    totalBrandPayable,
+    platformTotalRevenue,
   };
 }
 
-export function formatINR(amount: number): string {
-  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(safe);
-}
+export function formatCurrency(
+  amountInBaseUSD: number,
+  currencyCode: CurrencyCode = APP_CONFIG.currency.defaultCode
+): string {
+  const safeUSD = Number.isFinite(amountInBaseUSD) ? amountInBaseUSD : 0;
+  const rate = APP_CONFIG.currency.ratesFromUSD[currencyCode] ?? 1;
+  const converted = Math.round(safeUSD * rate);
 
-export function formatUSDRef(amountINR: number): string {
-  const safe = Number.isFinite(amountINR) ? amountINR : 0;
-  const usd = safe / APP_CONFIG.currency.usdReferenceRate;
-  return `~$${usd.toFixed(usd >= 100 ? 0 : 1)} USD`;
+  const localeMap: Record<CurrencyCode, string> = {
+    USD: 'en-US',
+    EUR: 'en-IE',
+    GBP: 'en-GB',
+    INR: 'en-IN',
+  };
+
+  return new Intl.NumberFormat(localeMap[currencyCode] || 'en-US', {
+    style: 'currency',
+    currency: currencyCode,
+    maximumFractionDigits: 0,
+  }).format(converted);
 }
 
 /**
@@ -65,22 +72,22 @@ export function formatCompactCount(count: number): string {
   return String(Math.round(safe));
 }
 
-export function formatDateIST(isoDate: string): string {
+export function formatDateLocal(isoDate: string): string {
   if (!isoDate) return '—';
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-IN', {
+  return new Intl.DateTimeFormat(undefined, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   }).format(parsed);
 }
 
-export function formatDateTimeIST(isoDate: string): string {
+export function formatDateTimeLocal(isoDate: string): string {
   if (!isoDate) return '—';
   const parsed = new Date(isoDate);
   if (Number.isNaN(parsed.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-IN', {
+  return new Intl.DateTimeFormat(undefined, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -89,17 +96,27 @@ export function formatDateTimeIST(isoDate: string): string {
   }).format(parsed);
 }
 
-export function isValidIndianPincode(pincode: string): boolean {
-  return /^[1-9][0-9]{5}$/.test(pincode.trim());
+/**
+ * Global postal / ZIP code validator (accepts US 10001, UK SW1A 1AA, CA M5V 2T6, IN 700084, EU 10115, etc.)
+ */
+export function isValidPostalCode(postalCode: string): boolean {
+  const trimmed = postalCode.trim();
+  return /^[A-Za-z0-9][A-Za-z0-9\s\-]{1,10}[A-Za-z0-9]$/.test(trimmed);
 }
 
 export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+  const clean = email.trim();
+  return clean.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean);
 }
 
-export function isValidIndianPhone(phone: string): boolean {
-  const digits = phone.replace(/[\s\-+()]/g, '');
-  return /^(?:91)?[6-9][0-9]{9}$/.test(digits);
+/**
+ * Global international phone validator (7 to 18 digits with optional +, spaces, hyphens, parentheses)
+ */
+export function isValidGlobalPhone(phone: string): boolean {
+  const trimmed = phone.trim();
+  if (!/^\+?[0-9\s\-()]{7,20}$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, '');
+  return digits.length >= 7 && digits.length <= 15;
 }
 
 /**
@@ -135,7 +152,7 @@ export function buildWhatsAppShareUrl(message: string, rawPhone?: string): strin
   const encodedText = encodeURIComponent(message);
   if (rawPhone) {
     const cleanDigits = rawPhone.replace(/\D/g, '');
-    if (cleanDigits.length >= 10) {
+    if (cleanDigits.length >= 7) {
       return `https://wa.me/${cleanDigits}?text=${encodedText}`;
     }
   }
