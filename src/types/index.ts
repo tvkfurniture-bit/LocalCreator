@@ -1,7 +1,10 @@
+import type { SupportedCurrencyCode } from '../config/appConfig';
+
 export type UserRole = 'Brand' | 'Creator' | 'Admin';
 export type UserStatus = 'Active' | 'Suspended' | 'Pending';
 export type LanguageCode = 'en' | 'bn';
 export type ThemeMode = 'light' | 'dark';
+export type CurrencyCode = SupportedCurrencyCode;
 
 export type VerificationStatus = 'Pending' | 'Verified' | 'Rejected';
 export type LeadOutreachStage =
@@ -49,12 +52,12 @@ export interface BrandProfile {
   userId: string;
   businessName: string;
   category: string;
-  pincode: string;
+  postalCode: string;
   locality: string;
   city: string;
-  state: string;
-  gstOrRegNo: string;
-  monthlyBudgetINR: number;
+  country: string;
+  regNo: string;
+  monthlyBudget: number;
   subscriptionPlan: string;
   referralCodeUsed: string;
   referralCode: string;
@@ -68,15 +71,16 @@ export interface CreatorProfile {
   handlePrimary: string;
   platform: string;
   profileUrl: string;
-  pincode: string;
+  postalCode: string;
   locality: string;
   city: string;
+  country: string;
   niche: string;
   followersCount: number;
   avgViews: number;
   engagementRatePct: number;
   localAudiencePct: number;
-  baseRateINR: number;
+  baseRate: number;
   qualityScore: number;
   verificationStatus: VerificationStatus;
   completedCampaigns: number;
@@ -91,7 +95,9 @@ export interface LeadRecord {
   contactName: string;
   phone: string;
   email: string;
-  pincode: string;
+  postalCode: string;
+  city: string;
+  country: string;
   category: string;
   source: string;
   outreachStage: LeadOutreachStage;
@@ -107,13 +113,15 @@ export interface CampaignRecord {
   businessName?: string;
   title: string;
   objective: string;
-  targetPincode: string;
+  targetPostalCode: string;
+  targetCity: string;
+  targetCountry: string;
   category: string;
   deliverableType: string;
   briefText: string;
-  campaignBudgetINR: number;
+  campaignBudget: number;
   commissionPct: number;
-  managementFeeINR: number;
+  managementFee: number;
   assignedCreatorId: string;
   assignedCreatorHandle?: string;
   status: CampaignStatus;
@@ -129,13 +137,13 @@ export interface CampaignMatchRecord {
   creatorId: string;
   creatorHandle?: string;
   creatorPlatform?: string;
-  creatorPincode?: string;
+  creatorPostalCode?: string;
   followersCount?: number;
   engagementRatePct?: number;
   matchScore: number;
   aiRationale: string;
   inviteStatus: MatchInviteStatus;
-  quotedRateINR: number;
+  quotedRate: number;
   updatedAt: string;
 }
 
@@ -161,12 +169,12 @@ export interface TransactionRecord {
   campaignId: string;
   brandId: string;
   creatorId: string;
-  grossBudgetINR: number;
+  grossBudget: number;
   commissionPct: number;
-  platformCommissionINR: number;
-  managementFeeINR: number;
-  creatorPayoutINR: number;
-  totalBrandPayableINR: number;
+  platformCommission: number;
+  managementFee: number;
+  creatorPayout: number;
+  totalBrandPayable: number;
   paymentRef: string;
   brandPaymentStatus: BrandPaymentStatus;
   creatorPayoutStatus: CreatorPayoutStatus;
@@ -180,7 +188,7 @@ export interface ExpenseRecord {
   date: string;
   category: string;
   description: string;
-  amountINR: number;
+  amount: number;
   campaignId: string;
   approvedBy: string;
   receiptDriveUrl: string;
@@ -192,7 +200,7 @@ export interface SubscriptionRecord {
   brandId: string;
   businessName?: string;
   planName: string;
-  monthlyFeeINR: number;
+  monthlyFee: number;
   includedCampaigns: number;
   usedCampaigns: number;
   status: SubscriptionStatus;
@@ -208,7 +216,7 @@ export interface ReferralRecord {
   referredUserId: string;
   referredRole: UserRole;
   status: 'Registered' | 'Qualified_Campaign' | 'Reward_Approved';
-  rewardINR: number;
+  rewardAmount: number;
   createdAt: string;
 }
 
@@ -220,9 +228,9 @@ export interface ServicePackageRecord {
   description: string;
   scopeJson: string;
   eligibility: string;
-  basePriceINR: number;
+  basePrice: number;
   commissionPct: number;
-  managementFeeINR: number;
+  managementFee: number;
   isSubscription: boolean;
   billingCycle: 'One-Time' | 'Monthly';
   isActive: boolean;
@@ -275,20 +283,20 @@ export interface SystemLogRecord {
 }
 
 export interface DeterministicFinancialBreakdown {
-  grossBudgetINR: number;
+  grossBudget: number;
   commissionPct: number;
-  platformCommissionINR: number;
-  managementFeeINR: number;
-  creatorPayoutINR: number;
-  totalBrandPayableINR: number;
-  platformTotalRevenueINR: number;
+  platformCommission: number;
+  managementFee: number;
+  creatorPayout: number;
+  totalBrandPayable: number;
+  platformTotalRevenue: number;
 }
 
 export interface PublicNetworkStats {
   backendConnected: boolean;
   verifiedCreatorsCount: number;
-  activePincodesCount: number;
-  pilot700084CreatorsCount: number;
+  activePostalCodesCount: number;
+  activeCitiesCount: number;
   completedCampaignsCount: number;
   activeBrandsCount: number;
   packages: ServicePackageRecord[];
@@ -296,8 +304,10 @@ export interface PublicNetworkStats {
     creatorId: string;
     handlePrimary: string;
     platform: string;
-    pincode: string;
+    postalCode: string;
     locality: string;
+    city: string;
+    country: string;
     niche: string;
     followersCount: number;
     engagementRatePct: number;
@@ -355,13 +365,13 @@ export interface AdminDashboardPayload {
     totalBrands: number;
     totalCreators: number;
     verifiedCreators: number;
-    pilot700084Creators: number;
-    pilot700084Leads: number;
+    activePostalCodes: number;
+    activeLeads: number;
     activeCampaigns: number;
     completedCampaigns: number;
-    grossPlatformRevenueINR: number;
-    totalExpensesINR: number;
-    netProfitINR: number;
+    grossPlatformRevenue: number;
+    totalExpenses: number;
+    netProfit: number;
     pendingApprovalsCount: number;
   };
   leads: LeadRecord[];
