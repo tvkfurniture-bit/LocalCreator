@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, Lock, ShieldCheck, Store, Video } from 'lucide-react';
+import { Eye, EyeOff, Globe, Lock, ShieldCheck, Store, Video } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type { LanguageCode } from '../../types';
 import {
   isValidEmail,
-  isValidIndianPhone,
-  isValidIndianPincode,
+  isValidGlobalPhone,
+  isValidPostalCode,
   sanitizeSafeUrl,
 } from '../../utils/formatters';
 import { Button, Input, Select } from '../../components/ui/CommonUI';
@@ -32,7 +32,7 @@ function readReferralFromLocation(): string {
 }
 
 export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
-  const { login, registerBrand, registerCreator, lang } = useAuth();
+  const { login, registerBrand, registerCreator, lang, currency } = useAuth();
   const { showToast } = useToast();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -50,23 +50,23 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
   // Brand Fields
   const [businessName, setBusinessName] = useState('');
   const [brandCategory, setBrandCategory] = useState<string>(APP_CONFIG.retailCategories[1]);
-  const [pincode, setPincode] = useState<string>(APP_CONFIG.pilotPincode);
-  const [locality, setLocality] = useState('Patuli / Garia');
-  const [city, setCity] = useState<string>(APP_CONFIG.pilotCity);
-  const [stateName, setStateName] = useState<string>(APP_CONFIG.pilotState);
-  const [gstOrRegNo, setGstOrRegNo] = useState('');
-  const [monthlyBudgetINR, setMonthlyBudgetINR] = useState('10000');
+  const [postalCode, setPostalCode] = useState('');
+  const [locality, setLocality] = useState('');
+  const [city, setCity] = useState('');
+  const [country, setCountry] = useState('United States');
+  const [regNo, setRegNo] = useState('');
+  const [monthlyBudget, setMonthlyBudget] = useState('500');
 
   // Creator Fields
   const [handlePrimary, setHandlePrimary] = useState('');
   const [platform, setPlatform] = useState<string>(APP_CONFIG.creatorPlatforms[0]);
   const [profileUrl, setProfileUrl] = useState('');
   const [niche, setNiche] = useState<string>(APP_CONFIG.retailCategories[1]);
-  const [followersCount, setFollowersCount] = useState('4500');
-  const [avgViews, setAvgViews] = useState('1800');
-  const [engagementRatePct, setEngagementRatePct] = useState('4.5');
-  const [localAudiencePct, setLocalAudiencePct] = useState('65');
-  const [baseRateINR, setBaseRateINR] = useState('2500');
+  const [followersCount, setFollowersCount] = useState('5000');
+  const [avgViews, setAvgViews] = useState('2000');
+  const [engagementRatePct, setEngagementRatePct] = useState('4.8');
+  const [localAudiencePct, setLocalAudiencePct] = useState('70');
+  const [baseRate, setBaseRate] = useState('150');
 
   useEffect(() => {
     const ref = readReferralFromLocation();
@@ -112,16 +112,16 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
       setErrorBanner('Please enter a valid business email address.');
       return;
     }
-    if (!isValidIndianPhone(phone)) {
-      setErrorBanner('Please enter a valid 10-digit Indian mobile number.');
+    if (!isValidGlobalPhone(phone)) {
+      setErrorBanner('Please enter a valid phone number (7-15 digits with country code).');
       return;
     }
     if (password.length < 8) {
       setErrorBanner('Password must be at least 8 characters long.');
       return;
     }
-    if (!isValidIndianPincode(pincode)) {
-      setErrorBanner('Please enter a valid 6-digit Indian pincode (e.g., 700084).');
+    if (!isValidPostalCode(postalCode)) {
+      setErrorBanner('Please enter a valid postal or ZIP code.');
       return;
     }
 
@@ -134,18 +134,18 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
       preferredLang,
       businessName: businessName.trim(),
       category: brandCategory,
-      pincode: pincode.trim(),
+      postalCode: postalCode.trim(),
       locality: locality.trim(),
       city: city.trim(),
-      state: stateName.trim(),
-      gstOrRegNo: gstOrRegNo.trim(),
-      monthlyBudgetINR: Math.max(0, Number(monthlyBudgetINR) || 0),
+      country: country.trim(),
+      regNo: regNo.trim(),
+      monthlyBudget: Math.max(0, Number(monthlyBudget) || 0),
       referralCodeUsed: referralCodeUsed.trim(),
     });
     setSubmitting(false);
 
     if (res.success && res.data) {
-      showToast('Business account created! Welcome to PinReach Studio.', 'success');
+      showToast('Business account created! Welcome to Local Creator Studio.', 'success');
       routeByRole(res.data.user.role);
     } else {
       setErrorBanner(res.error?.message || 'Could not complete registration.');
@@ -164,21 +164,21 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
       setErrorBanner('Please enter a valid email address.');
       return;
     }
-    if (!isValidIndianPhone(phone)) {
-      setErrorBanner('Please enter a valid 10-digit Indian mobile number.');
+    if (!isValidGlobalPhone(phone)) {
+      setErrorBanner('Please enter a valid phone number (7-15 digits with country code).');
       return;
     }
     if (password.length < 8) {
       setErrorBanner('Password must be at least 8 characters long.');
       return;
     }
-    if (!isValidIndianPincode(pincode)) {
-      setErrorBanner('Please enter a valid 6-digit Indian pincode (e.g., 700084).');
+    if (!isValidPostalCode(postalCode)) {
+      setErrorBanner('Please enter a valid postal or ZIP code.');
       return;
     }
     const safeUrl = sanitizeSafeUrl(profileUrl);
     if (!safeUrl) {
-      setErrorBanner('Please enter a valid https:// URL for your YouTube/Instagram/Facebook profile.');
+      setErrorBanner('Please enter a valid https:// URL for your social profile.');
       return;
     }
 
@@ -192,15 +192,16 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
       handlePrimary: handlePrimary.trim(),
       platform,
       profileUrl: safeUrl,
-      pincode: pincode.trim(),
+      postalCode: postalCode.trim(),
       locality: locality.trim(),
       city: city.trim(),
+      country: country.trim(),
       niche,
       followersCount: Math.max(0, Number(followersCount) || 0),
       avgViews: Math.max(0, Number(avgViews) || 0),
       engagementRatePct: Math.max(0, Number(engagementRatePct) || 0),
       localAudiencePct: Math.min(100, Math.max(0, Number(localAudiencePct) || 0)),
-      baseRateINR: Math.max(0, Number(baseRateINR) || 0),
+      baseRate: Math.max(0, Number(baseRate) || 0),
       referralCodeUsed: referralCodeUsed.trim(),
     });
     setSubmitting(false);
@@ -267,7 +268,7 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@domain.in"
+                  placeholder="you@domain.com"
                   autoComplete="email"
                 />
 
@@ -314,7 +315,7 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                 Register Your Local Business
               </h1>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                Connect with verified micro-influencers in {APP_CONFIG.pilotPincode} and across India.
+                Connect with verified micro-influencers in your neighborhood and city.
               </p>
 
               <form onSubmit={(e) => void handleBrandSubmit(e)} className="mt-6 space-y-4">
@@ -324,14 +325,14 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g., Subhajit Das"
+                    placeholder="e.g., Alex Morgan"
                   />
                   <Input
                     label="Business / Brand Name"
                     required
                     value={businessName}
                     onChange={(e) => setBusinessName(e.target.value)}
-                    placeholder="e.g., Garia Heritage Cafe"
+                    placeholder="e.g., Midtown Coffee Co."
                   />
                 </div>
 
@@ -342,15 +343,15 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="owner@shop.in"
+                    placeholder="contact@business.com"
                   />
                   <Input
-                    label="Mobile / WhatsApp"
+                    label="Phone / Mobile Number"
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="10-digit Indian mobile"
+                    placeholder="+1 555 0192"
                   />
                 </div>
 
@@ -374,7 +375,7 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                     </button>
                   </div>
                   <Select
-                    label="Retail Category"
+                    label="Business Category"
                     value={brandCategory}
                     onChange={(e) => setBrandCategory(e.target.value)}
                     options={APP_CONFIG.retailCategories
@@ -385,55 +386,54 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
-                    label="Store Pincode"
+                    label="Postal / ZIP Code"
                     required
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
-                    placeholder="700084"
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value)}
+                    placeholder="10001 / SW1A 1AA"
                   />
                   <Input
-                    label="Locality / Area"
-                    required
+                    label="Neighborhood / Area"
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
-                    placeholder="Patuli / Baghajatin"
+                    placeholder="e.g., Chelsea / Midtown"
                   />
                   <Input
                     label="City"
                     required
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
+                    placeholder="New York"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
-                    label="State"
+                    label="Country"
                     required
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
                   />
                   <Input
-                    label="Monthly Budget (INR)"
+                    label={`Monthly Budget (${currency})`}
                     type="number"
                     min={0}
-                    value={monthlyBudgetINR}
-                    onChange={(e) => setMonthlyBudgetINR(e.target.value)}
+                    value={monthlyBudget}
+                    onChange={(e) => setMonthlyBudget(e.target.value)}
                   />
                   <Input
                     label="Referral Code (Optional)"
                     value={referralCodeUsed}
                     onChange={(e) => setReferralCodeUsed(e.target.value.toUpperCase())}
-                    placeholder="PINXXXX"
+                    placeholder="REFXXXX"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Input
-                    label="GST / Trade License (Optional)"
-                    value={gstOrRegNo}
-                    onChange={(e) => setGstOrRegNo(e.target.value)}
+                    label="Business Registration # (Optional)"
+                    value={regNo}
+                    onChange={(e) => setRegNo(e.target.value)}
                   />
                   <Select
                     label="Preferred Language"
@@ -464,7 +464,7 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                 Apply as a Local Creator
               </h1>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                Monetize your local Shorts &amp; Reels audience starting in Kolkata {APP_CONFIG.pilotPincode}.
+                Monetize your local Shorts, Reels &amp; video audience with neighborhood brands.
               </p>
 
               <form onSubmit={(e) => void handleCreatorSubmit(e)} className="mt-6 space-y-4">
@@ -474,14 +474,14 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g., Riya Chatterjee"
+                    placeholder="e.g., Jordan Lee"
                   />
                   <Input
                     label="Primary Channel Handle"
                     required
                     value={handlePrimary}
                     onChange={(e) => setHandlePrimary(e.target.value)}
-                    placeholder="@riya_kolkata_vlogs"
+                    placeholder="@jordan_eats_local"
                   />
                 </div>
 
@@ -494,12 +494,12 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
                     onChange={(e) => setEmail(e.target.value)}
                   />
                   <Input
-                    label="Mobile / WhatsApp"
+                    label="Phone / Mobile Number"
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="10-digit Indian mobile"
+                    placeholder="+1 555 0192"
                   />
                 </div>
 
@@ -540,19 +540,34 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
-                    label="Home / Active Pincode"
+                    label="Postal / ZIP Code"
                     required
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
-                    placeholder="700084"
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value)}
+                    placeholder="e.g., 10001, SW1A 1AA"
                   />
                   <Input
-                    label="Locality"
+                    label="City"
                     required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g., New York, London"
+                  />
+                  <Input
+                    label="Country"
+                    required
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    placeholder="e.g., United States"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Neighborhood / Locality"
                     value={locality}
                     onChange={(e) => setLocality(e.target.value)}
-                    placeholder="Baghajatin / Garia"
+                    placeholder="e.g., Manhattan, Camden"
                   />
                   <Select
                     label="Content Niche"
@@ -603,18 +618,18 @@ export function AuthPages({ mode, onNavigate }: AuthPagesProps) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Input
-                    label="Base Rate / Video (INR)"
+                    label={`Base Rate / Video (${currency})`}
                     type="number"
                     min={0}
                     required
-                    value={baseRateINR}
-                    onChange={(e) => setBaseRateINR(e.target.value)}
+                    value={baseRate}
+                    onChange={(e) => setBaseRate(e.target.value)}
                   />
                   <Input
                     label="Referral Code (Optional)"
                     value={referralCodeUsed}
                     onChange={(e) => setReferralCodeUsed(e.target.value.toUpperCase())}
-                    placeholder="PINXXXX"
+                    placeholder="REFXXXX"
                   />
                   <Select
                     label="Preferred Language"
