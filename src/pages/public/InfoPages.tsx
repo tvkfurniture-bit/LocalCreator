@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
+  Globe,
   Mail,
   MapPin,
   MessageCircle,
@@ -18,8 +19,8 @@ import { apiClient } from '../../services/apiClient';
 import {
   buildWhatsAppShareUrl,
   isValidEmail,
-  isValidIndianPhone,
-  isValidIndianPincode,
+  isValidGlobalPhone,
+  isValidPostalCode,
 } from '../../utils/formatters';
 import {
   ContentDeliveryIllustration,
@@ -44,23 +45,23 @@ interface InfoPagesProps {
 const ALL_FAQS = [
   {
     group: 'Businesses',
-    q: 'How quickly can my local shop launch a campaign in 700084?',
-    a: 'Submit your brief after registering as a Brand. Once verified creators in 700084 accept the invitation and your selected creator is confirmed, drafts typically enter production within 48 hours.',
+    q: 'How quickly can my local business launch a campaign in my city?',
+    a: 'Submit your brief after registering as a Brand. Once verified creators in your postal code or city accept the invitation and your selected creator is confirmed, drafts typically enter production within 48 hours.',
   },
   {
     group: 'Businesses',
-    q: 'What if there are fewer than 3 creators in my exact pincode?',
-    a: 'Our matchmaking engine prioritizes your exact pincode first and automatically suggests vetted creators in adjacent South Kolkata pincodes so your campaign never stalls.',
+    q: 'What if there are fewer than 3 creators in my exact postal or ZIP code?',
+    a: 'Our matchmaking engine prioritizes your exact postal code first and automatically suggests vetted creators in adjacent postal zones and within your broader city so your campaign stays on schedule.',
   },
   {
     group: 'Creators',
     q: 'How many followers do I need to apply as a micro-influencer?',
-    a: 'We welcome hyperlocal nano and micro creators (typically 1,000 to 50,000 followers) whose audience actively engages from local neighbourhoods like 700084.',
+    a: 'We welcome hyperlocal nano and micro creators (typically 1,000 to 50,000 followers) whose audience actively engages from local neighborhoods and cities worldwide.',
   },
   {
     group: 'Creators',
     q: 'How do creators submit draft videos and receive payouts?',
-    a: 'Lightweight drafts (up to 4 MB) upload directly to your campaign Google Drive folder through the Creator Portal, or you can attach an unlisted Drive link for larger HD videos. Once approved and published, Admin settles payouts via verified bank/UPI ledger.',
+    a: 'Lightweight drafts (up to 4 MB) upload directly to your campaign Google Drive folder through the Creator Portal, or you can attach an unlisted Drive link for larger HD videos. Once approved and published, Admin settles payouts transparently in the ledger.',
   },
   {
     group: 'Pricing',
@@ -82,7 +83,9 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
   const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [pincode, setPincode] = useState<string>(APP_CONFIG.pilotPincode);
+  const [postalCode, setPostalCode] = useState('');
+  const [city, setCity] = useState('');
+  const [country, setCountry] = useState('');
   const [category, setCategory] = useState<string>(APP_CONFIG.retailCategories[1]);
   const [notes, setNotes] = useState('');
   const [submittingLead, setSubmittingLead] = useState(false);
@@ -111,16 +114,20 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
       showToast('Please enter your business and contact name.', 'error');
       return;
     }
-    if (!isValidIndianPhone(phone)) {
-      showToast('Please enter a valid 10-digit Indian mobile number.', 'error');
+    if (!isValidGlobalPhone(phone)) {
+      showToast('Please enter a valid international phone number (7–15 digits).', 'error');
       return;
     }
     if (!isValidEmail(email)) {
       showToast('Please enter a valid email address.', 'error');
       return;
     }
-    if (!isValidIndianPincode(pincode)) {
-      showToast('Please enter a valid 6-digit Indian pincode (e.g., 700084).', 'error');
+    if (!isValidPostalCode(postalCode)) {
+      showToast('Please enter a valid postal / ZIP code (e.g., 10001, SW1A 1AA, 700084).', 'error');
+      return;
+    }
+    if (!city.trim() || !country.trim()) {
+      showToast('Please enter your city and country.', 'error');
       return;
     }
 
@@ -130,7 +137,9 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
       contactName: contactName.trim(),
       phone: phone.trim(),
       email: email.trim(),
-      pincode: pincode.trim(),
+      postalCode: postalCode.trim(),
+      city: city.trim(),
+      country: country.trim(),
       category,
       notes: notes.trim(),
       source: 'Public_Contact_Page',
@@ -139,11 +148,14 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
 
     if (res.success && res.data) {
       setLeadSubmittedId(res.data.leadId);
-      showToast('Inquiry submitted! Our local desk will follow up shortly.', 'success');
+      showToast('Inquiry submitted! Our team will follow up shortly.', 'success');
       setBusinessName('');
       setContactName('');
       setPhone('');
       setEmail('');
+      setPostalCode('');
+      setCity('');
+      setCountry('');
       setNotes('');
     } else {
       showToast(res.error?.message || 'Unable to submit inquiry right now.', 'error');
@@ -164,7 +176,6 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           </div>
 
           <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
-            {/* Business Track */}
             <div className="yt-surface rounded-2xl border p-6 sm:p-8">
               <div className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-[#FF0000] dark:bg-red-950/50">
                 <Store className="h-4 w-4" />
@@ -173,11 +184,11 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               <ol className="mt-5 space-y-4 text-sm text-neutral-700 dark:text-neutral-300">
                 <li>
                   <strong className="text-neutral-900 dark:text-white">1. Register &amp; Submit Brief:</strong>{' '}
-                  Specify your store pincode (e.g., 700084), budget, and goal (walk-ins, offer awareness, store tour).
+                  Specify your target postal/ZIP code, city, budget, and campaign goal (walk-ins, local offer, store tour).
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">2. Review Ranked Creator Matches:</strong>{' '}
-                  See verified local creators scored by pincode fit, engagement rate, and past delivery.
+                  See verified local creators scored by postal &amp; city fit, engagement rate, and past delivery.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">3. Approve Draft in Drive Vault:</strong>{' '}
@@ -193,7 +204,6 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               </div>
             </div>
 
-            {/* Creator Track */}
             <div className="yt-surface rounded-2xl border p-6 sm:p-8">
               <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#065FD4] dark:bg-blue-950/50 dark:text-[#3EA6FF]">
                 <Video className="h-4 w-4" />
@@ -202,11 +212,11 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
               <ol className="mt-5 space-y-4 text-sm text-neutral-700 dark:text-neutral-300">
                 <li>
                   <strong className="text-neutral-900 dark:text-white">1. Apply With Local Metrics:</strong>{' '}
-                  Submit your pincode, Instagram/YouTube/Facebook handle, average views, and base rate.
+                  Submit your postal code, city, YouTube/Instagram/TikTok/Facebook handle, average views, and base rate.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">2. Get Verified:</strong>{' '}
-                  Admin reviews audience locality and content craft to assign your verified quality score.
+                  Operations reviews audience locality and content craft to assign your verified quality score.
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">3. Accept Invites &amp; Deliver:</strong>{' '}
@@ -214,7 +224,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                 </li>
                 <li>
                   <strong className="text-neutral-900 dark:text-white">4. Earn Transparently:</strong>{' '}
-                  Receive deterministic payouts and earn referral credits for bringing fellow local creators.
+                  Receive deterministic payouts and earn referral credits for bringing fellow neighborhood creators.
                 </li>
               </ol>
               <div className="mt-6">
@@ -240,33 +250,33 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
         <div className="mx-auto max-w-5xl space-y-10 px-4 sm:px-6 lg:px-8">
           <div className="yt-surface rounded-2xl border p-6 sm:p-10">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-[#FF0000] dark:bg-red-950/50">
-              <MapPin className="h-3.5 w-3.5" />
-              Hyperlocal Growth Strategy
+              <Globe className="h-3.5 w-3.5" />
+              Global Hyperlocal Architecture
             </span>
             <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">
-              Starting in Kolkata {APP_CONFIG.pilotPincode}. Built to Scale Across India.
+              Built for Every Neighborhood, City &amp; Postal Code Worldwide.
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-300">
-              {APP_CONFIG.brandName} was engineered to bridge the gap between neighbourhood retail businesses and authentic local content creators. While large ad platforms optimize for broad geographic impressions, local shops need buyers who can actually walk into their store or order locally within minutes.
+              {APP_CONFIG.brandName} bridges the gap between neighborhood businesses and authentic local content creators globally. While broad ad platforms optimize for wide impressions, local businesses need buyers who can visit their storefront or order locally within minutes.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {[
               {
-                phase: 'Stage 1 · Active Pilot',
-                title: 'Kolkata Pincode 700084',
-                desc: 'Onboard 10 verified micro-influencers and propose introductory partnership packages to 5 local retail businesses in Garia, Patuli, Baghajatin, and Kamalgazi.',
+                phase: 'Stage 1 · Neighborhood Density',
+                title: 'Postal-Level Creator Seeding',
+                desc: 'Onboard and verify micro-influencers within targeted postal/ZIP zones and match them with pioneering neighborhood retail stores.',
               },
               {
-                phase: 'Stage 2 · City Expansion',
-                title: 'Adjacent Kolkata Pincodes',
-                desc: 'Expand pincode-by-pincode across Jadavpur, Tollygunge, Salt Lake, and North Kolkata using proven regional retail playbooks.',
+                phase: 'Stage 2 · Metro Networks',
+                title: 'Multi-District City Coverage',
+                desc: 'Expand across adjacent postal districts inside major metropolitan hubs using localized language hooks and automated workflows.',
               },
               {
-                phase: 'Stage 3 · National Marketplace',
-                title: 'Pan-India Hyperlocal Network',
-                desc: 'Scale into Tier-1 and Tier-2 Indian cities with a proprietary verified creator database and automated monthly merchant subscriptions.',
+                phase: 'Stage 3 · Global Marketplace',
+                title: 'Cross-Border Local Commerce',
+                desc: 'Empower regional partners worldwide with multi-currency billing, verified local creator pools, and monthly merchant subscriptions.',
               },
             ].map((item) => (
               <div key={item.phase} className="yt-card-interactive rounded-2xl p-6">
@@ -287,7 +297,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
 
   if (page === 'contact') {
     const waDirect = buildWhatsAppShareUrl(
-      `Hello ${APP_CONFIG.brandName} Team, I would like to discuss a local influencer campaign in Kolkata ${APP_CONFIG.pilotPincode}.`,
+      `Hello ${APP_CONFIG.brandName} Team, I would like to discuss a local influencer campaign in my city.`,
       APP_CONFIG.contact.whatsappNumber
     );
 
@@ -297,17 +307,17 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
               <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
-                Partner With Our {APP_CONFIG.pilotPincode} Pilot Desk
+                Partner With {APP_CONFIG.brandName}
               </h1>
               <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                Own a local shop, cafe, clinic, or salon? Submit your details and our team will prepare a tailored local creator shortlist and partnership package.
+                Own a local shop, cafe, clinic, or salon anywhere in the world? Submit your details and our team will prepare a tailored local creator shortlist and partnership package.
               </p>
 
               <div className="yt-surface space-y-4 rounded-2xl border p-5 text-sm">
                 <div className="flex items-start gap-3">
                   <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#FF0000]" />
                   <div>
-                    <p className="font-bold text-neutral-900 dark:text-white">Pilot Coverage</p>
+                    <p className="font-bold text-neutral-900 dark:text-white">Coverage</p>
                     <p className="text-neutral-600 dark:text-neutral-400">
                       {APP_CONFIG.contact.officeArea}
                     </p>
@@ -367,24 +377,24 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       required
                       value={businessName}
                       onChange={(e) => setBusinessName(e.target.value)}
-                      placeholder="e.g., Patuli Bakehouse"
+                      placeholder="e.g., Midtown Artisan Bakery"
                     />
                     <Input
                       label="Your Name"
                       required
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="e.g., Anirban Sen"
+                      placeholder="e.g., Jordan Patel"
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Input
-                      label="Mobile / WhatsApp Number"
+                      label="Phone / WhatsApp (with Country Code)"
                       required
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="10-digit mobile number"
+                      placeholder="+1 555 019 2026"
                     />
                     <Input
                       label="Email Address"
@@ -392,33 +402,47 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="owner@business.in"
+                      placeholder="owner@business.com"
                     />
                   </div>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Input
-                      label="Store Pincode"
+                      label="Postal / ZIP Code"
                       required
-                      maxLength={6}
-                      value={pincode}
-                      onChange={(e) => setPincode(e.target.value)}
-                      placeholder="700084"
+                      maxLength={12}
+                      value={postalCode}
+                      onChange={(e) => setPostalCode(e.target.value)}
+                      placeholder={APP_CONFIG.defaultPostalExample}
                     />
-                    <Select
-                      label="Business Category"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      options={APP_CONFIG.retailCategories
-                        .filter((c) => c !== 'All Categories')
-                        .map((c) => ({ value: c, label: c }))}
+                    <Input
+                      label="City"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g., New York, London, Kolkata"
+                    />
+                    <Input
+                      label="Country"
+                      required
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      placeholder="e.g., USA, UK, India"
                     />
                   </div>
+                  <Select
+                    label="Business Category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    options={APP_CONFIG.retailCategories
+                      .filter((c) => c !== 'All Categories')
+                      .map((c) => ({ value: c, label: c }))}
+                  />
                   <TextArea
                     label="Campaign Goal or Offer Details"
                     rows={3}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Tell us about your upcoming promotion, target dates, or preferred language (Bengali/English)..."
+                    placeholder="Tell us about your upcoming promotion, target dates, or preferred language..."
                   />
                   <Button type="submit" loading={submittingLead} className="w-full sm:w-auto">
                     Send Partnership Request
@@ -507,14 +531,16 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
     );
   }
 
-  // Legal Pages: Privacy, Terms, Cookie & Storage Policy
-  const legalContent: Record<'privacy' | 'terms' | 'cookie-policy', { title: string; sections: Array<{ heading: string; body: string }> }> = {
+  const legalContent: Record<
+    'privacy' | 'terms' | 'cookie-policy',
+    { title: string; sections: Array<{ heading: string; body: string }> }
+  > = {
     privacy: {
       title: 'Privacy Policy',
       sections: [
         {
           heading: '1. Information We Collect',
-          body: 'When you register as a Local Business, apply as a Micro-Influencer, or submit an inquiry, we collect business contact details, Indian pincodes, social channel URLs, campaign briefs, and submitted deliverable links.',
+          body: 'When you register as a Local Business, apply as a Micro-Influencer, or submit an inquiry, we collect business contact details, postal/ZIP codes, city and country locations, social channel URLs, campaign briefs, and submitted deliverable links.',
         },
         {
           heading: '2. How Your Data Is Stored & Secured',
@@ -552,7 +578,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
         },
         {
           heading: '2. Essential Browser Storage Only',
-          body: 'We use browser sessionStorage solely to hold your temporary opaque authentication session token (pinreach_session_token) during an active login, and localStorage solely to remember your Light/Dark Studio theme (pinreach_theme) and English/Bengali language choice (pinreach_lang).',
+          body: 'We use browser sessionStorage solely to hold your temporary opaque authentication session token (localcreator_session_token) during an active login, and localStorage solely to remember your Light/Dark Studio theme (localcreator_theme), language choice (localcreator_lang), and display currency (localcreator_currency).',
         },
       ],
     },
@@ -585,7 +611,7 @@ export function InfoPages({ page, onNavigate }: InfoPagesProps) {
           </div>
           <div className="mt-8 border-t border-neutral-200 pt-5 dark:border-neutral-800">
             <Button variant="outline" size="sm" onClick={() => onNavigate('/contact')} icon={<Sparkles className="h-4 w-4" />}>
-              Questions? Contact Our Kolkata {APP_CONFIG.pilotPincode} Desk
+              Questions? Contact Our Global Operations Desk
             </Button>
           </div>
         </div>
