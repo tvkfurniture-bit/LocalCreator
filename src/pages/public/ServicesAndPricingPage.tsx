@@ -38,7 +38,7 @@ export function ServicesAndPricingPage({
   const [loading, setLoading] = useState(true);
   const [filterMode, setFilterMode] = useState<'all' | 'one-time' | 'subscription'>('all');
 
-  // Interactive Deterministic Calculator State (base USD units)
+  // Interactive Deterministic Calculator State (base USD units, formatted in active display currency)
   const [calcBudget, setCalcBudget] = useState<number>(250);
   const [calcCommissionPct, setCalcCommissionPct] = useState<number>(
     APP_CONFIG.financials.defaultCommissionPct
@@ -172,7 +172,7 @@ export function ServicesAndPricingPage({
                 <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
                   <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#065FD4] dark:text-[#3EA6FF]">
                     <ShieldCheck className="h-4 w-4" />
-                    Eligibility &amp; Global Coverage
+                    Eligibility &amp; Global Availability
                   </h3>
                   <p className="mt-1.5 text-sm text-neutral-700 dark:text-neutral-300">
                     {selectedPackage.eligibility}
@@ -188,11 +188,11 @@ export function ServicesAndPricingPage({
                 <div className="mt-4 space-y-3 text-sm text-neutral-600 dark:text-neutral-400">
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Content Ownership:</strong>{' '}
-                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own business handles.
+                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own channels.
                   </p>
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Verified Reviews:</strong>{' '}
-                    Genuine verified merchant reviews for this package appear here as campaigns complete across active global cities.
+                    Genuine merchant reviews for this offering appear here once verified campaigns complete in your region.
                   </p>
                 </div>
                 <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
@@ -211,7 +211,7 @@ export function ServicesAndPricingPage({
             <div className="lg:col-span-4">
               <div className="yt-surface sticky top-24 rounded-2xl border p-6 shadow-md">
                 <p className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  Deterministic Cost Breakdown
+                  Deterministic Cost Breakdown ({currency})
                 </p>
                 <div className="mt-3 flex items-baseline gap-2">
                   <span className="font-mono-nums text-3xl font-extrabold text-neutral-900 dark:text-white">
@@ -219,7 +219,7 @@ export function ServicesAndPricingPage({
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  Total Brand Payable ({selectedPackage.billingCycle} · Display in {currency})
+                  Total Brand Payable ({selectedPackage.billingCycle})
                 </p>
 
                 <dl className="mt-5 space-y-2.5 border-y border-neutral-200 py-4 text-xs dark:border-neutral-800">
@@ -254,7 +254,9 @@ export function ServicesAndPricingPage({
                 </dl>
 
                 <div className="mt-5 flex flex-col gap-2.5">
-                  <Button onClick={() => onNavigate('/register/brand')}>Launch This Package</Button>
+                  <Button onClick={() => onNavigate('/register/brand')}>
+                    Launch This Package
+                  </Button>
                   <Button variant="outline" onClick={() => onNavigate('/contact')}>
                     Request Custom Quote
                   </Button>
@@ -310,16 +312,17 @@ export function ServicesAndPricingPage({
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-[#FF0000] dark:bg-red-950/50">
             <Tag className="h-3.5 w-3.5" />
-            Transparent Commission &amp; Subscription Pricing
+            Transparent Global Commission &amp; Subscription Pricing
           </span>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl dark:text-white">
             Services &amp; Pricing Built for Local ROI
           </h1>
           <p className="mt-3 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            Launch a single neighborhood campaign in any postal code or build ongoing momentum with a monthly subscription.
+            Start with a single hyperlocal campaign in any postal code or lock in ongoing monthly momentum.
           </p>
         </div>
 
+        {/* YouTube-Style Filter Chips */}
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto pb-2 no-scrollbar">
           {[
             { id: 'all' as const, label: 'All Offerings' },
@@ -339,6 +342,7 @@ export function ServicesAndPricingPage({
           ))}
         </div>
 
+        {/* Service Cards */}
         {loading ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
@@ -415,10 +419,10 @@ export function ServicesAndPricingPage({
             <div>
               <h2 className="flex items-center gap-2 text-xl font-extrabold text-neutral-900 dark:text-white">
                 <Calculator className="h-5 w-5 text-[#FF0000]" />
-                Interactive Deterministic Commission Calculator
+                Interactive Deterministic Commission Calculator ({currency})
               </h2>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                Test custom campaign budgets—uses the exact deterministic formula enforced in our backend ledger ({currency} display).
+                Test custom campaign budgets—uses the exact deterministic formula enforced in our backend ledger.
               </p>
             </div>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -484,7 +488,7 @@ export function ServicesAndPricingPage({
                   id="calc-mgmt"
                   type="range"
                   min={0}
-                  max={500}
+                  max={300}
                   step={5}
                   value={calcMgmtFee}
                   onChange={(e) => setCalcMgmtFee(Number(e.target.value))}
@@ -500,9 +504,6 @@ export function ServicesAndPricingPage({
                 </p>
                 <p className="mt-1 font-mono-nums text-2xl font-extrabold text-neutral-900 dark:text-white">
                   {formatCurrency(calcResult.totalBrandPayable, currency)}
-                </p>
-                <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                  Gross Budget + Fixed Management Fee
                 </p>
               </div>
 
