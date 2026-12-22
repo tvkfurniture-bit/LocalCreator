@@ -8,6 +8,7 @@ import {
   Edit2,
   ExternalLink,
   FileText,
+  Globe,
   LayoutDashboard,
   LifeBuoy,
   Megaphone,
@@ -21,6 +22,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../services/apiClient';
 import type {
@@ -33,10 +35,10 @@ import type {
 import {
   buildWhatsAppShareUrl,
   exportRowsToCsv,
-  formatDateIST,
-  formatDateTimeIST,
-  formatINR,
-  isValidIndianPincode,
+  formatDateLocal,
+  formatDateTimeLocal,
+  formatCurrency,
+  isValidPostalCode,
   sanitizeSafeUrl,
 } from '../../utils/formatters';
 import { DashboardLayout, type DashboardNavItem } from '../../components/layout/DashboardLayout';
@@ -57,6 +59,7 @@ interface AdminDashboardPageProps {
 }
 
 export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
+  const { currency } = useAuth();
   const { showToast, confirmAction } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
@@ -73,7 +76,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   const [leadContact, setLeadContact] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
-  const [leadPincode, setLeadPincode] = useState<string>(APP_CONFIG.pilotPincode);
+  const [leadPostalCode, setLeadPostalCode] = useState('');
+  const [leadCity, setLeadCity] = useState('');
+  const [leadCountry, setLeadCountry] = useState('United States');
   const [leadCategory, setLeadCategory] = useState<string>(APP_CONFIG.retailCategories[1]);
   const [leadNotes, setLeadNotes] = useState('');
 
@@ -93,21 +98,19 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   const [pkgTagline, setPkgTagline] = useState('');
   const [pkgDesc, setPkgDesc] = useState('');
   const [pkgScopeLines, setPkgScopeLines] = useState('');
-  const [pkgPrice, setPkgPrice] = useState('8500');
+  const [pkgPrice, setPkgPrice] = useState('200');
   const [pkgComm, setPkgComm] = useState('20');
-  const [pkgMgmt, setPkgMgmt] = useState('1500');
+  const [pkgMgmt, setPkgMgmt] = useState('35');
   const [pkgCycle, setPkgCycle] = useState<'One-Time' | 'Monthly'>('One-Time');
 
   // Support Reply Map
   const [ticketReplyMap, setTicketReplyMap] = useState<Record<string, string>>({});
 
   // Gemini AI Assistant State
-  const [aiMode, setAiMode] = useState<'RETAIL_PITCH' | 'BRIEF_ENHANCER' | 'CREATOR_FIT'>(
-    'RETAIL_PITCH'
-  );
+  const [aiMode, setAiMode] = useState<'RETAIL_PITCH' | 'BRIEF_ENHANCER' | 'CREATOR_FIT'>('RETAIL_PITCH');
   const [aiLang, setAiLang] = useState<LanguageCode>('en');
   const [aiPromptInput, setAiPromptInput] = useState(
-    'Bakery & Cafe near Patuli / Garia 700084 launching weekend snack combos'
+    'Neighborhood Cafe & Bakery in Downtown launching weekend artisan specials'
   );
   const [aiOutput, setAiOutput] = useState('');
   const [aiFallbackUsed, setAiFallbackUsed] = useState(false);
@@ -140,7 +143,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
 
   const navItems: DashboardNavItem[] = [
     { id: 'overview', label: 'Command Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'leads', label: '48h Launch & Leads', icon: <Target className="h-4 w-4" /> },
+    { id: 'leads', label: 'Leads & Outreach', icon: <Target className="h-4 w-4" /> },
     {
       id: 'vetting',
       label: 'Creator Vetting',
@@ -187,8 +190,8 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
 
   const handleCreateLead = async (e: FormEvent) => {
     e.preventDefault();
-    if (!leadBiz.trim() || !isValidIndianPincode(leadPincode)) {
-      showToast('Business name and valid 6-digit pincode are required.', 'error');
+    if (!leadBiz.trim() || !isValidPostalCode(leadPostalCode)) {
+      showToast('Business name and valid postal/ZIP code are required.', 'error');
       return;
     }
 
@@ -198,19 +201,23 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       contactName: leadContact.trim(),
       phone: leadPhone.trim(),
       email: leadEmail.trim(),
-      pincode: leadPincode.trim(),
+      postalCode: leadPostalCode.trim(),
+      city: leadCity.trim() || 'Local City',
+      country: leadCountry.trim(),
       category: leadCategory,
       notes: leadNotes.trim(),
     });
     setBusyKey('');
 
     if (res.success) {
-      showToast('Lead added to 48h outreach pipeline.', 'success');
+      showToast('Lead added to outreach pipeline.', 'success');
       setLeadModalOpen(false);
       setLeadBiz('');
       setLeadContact('');
       setLeadPhone('');
       setLeadEmail('');
+      setLeadPostalCode('');
+      setLeadCity('');
       setLeadNotes('');
       await loadDashboard();
     } else {
@@ -283,7 +290,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       date: expDate,
       category: expCategory,
       description: expDesc.trim(),
-      amountINR: Math.round(amt),
+      amount: Math.round(amt),
       campaignId: expCampaignId.trim(),
     });
     setBusyKey('');
@@ -322,9 +329,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
     setPkgTagline('');
     setPkgDesc('');
     setPkgScopeLines('');
-    setPkgPrice('8500');
+    setPkgPrice('200');
     setPkgComm('20');
-    setPkgMgmt('1500');
+    setPkgMgmt('35');
     setPkgCycle('One-Time');
     setPkgModalOpen(true);
   };
@@ -343,9 +350,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       parsedScope = pkg.scopeJson || '';
     }
     setPkgScopeLines(parsedScope);
-    setPkgPrice(String(pkg.basePriceINR));
+    setPkgPrice(String(pkg.basePrice));
     setPkgComm(String(pkg.commissionPct));
-    setPkgMgmt(String(pkg.managementFeeINR));
+    setPkgMgmt(String(pkg.managementFee));
     setPkgCycle(pkg.billingCycle);
     setPkgModalOpen(true);
   };
@@ -368,10 +375,10 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
-      eligibility: 'Local retailers & SMBs operating within active pincodes.',
-      basePriceINR: Math.max(0, Math.round(Number(pkgPrice) || 0)),
+      eligibility: 'Local retailers & SMBs operating in active postal areas worldwide.',
+      basePrice: Math.max(0, Math.round(Number(pkgPrice) || 0)),
       commissionPct: Math.min(50, Math.max(0, Number(pkgComm) || 20)),
-      managementFeeINR: Math.max(0, Math.round(Number(pkgMgmt) || 0)),
+      managementFee: Math.max(0, Math.round(Number(pkgMgmt) || 0)),
       isSubscription: pkgCycle === 'Monthly',
       billingCycle: pkgCycle,
       isActive: true,
@@ -429,7 +436,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       language: aiLang,
       promptContext: {
         input: aiPromptInput.trim(),
-        pilotPincode: APP_CONFIG.pilotPincode,
+        currency: currency,
       },
     });
     setBusyKey('');
@@ -444,28 +451,28 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   const handleExportFinancialCsv = () => {
     if (!data?.transactions.length) return;
     exportRowsToCsv(
-      'pinreach-financial-ledger.csv',
+      'localcreator-financial-ledger.csv',
       [
         'TransactionID',
         'CampaignID',
-        'GrossBudgetINR',
+        'GrossBudget',
         'CommissionPct',
-        'PlatformCommissionINR',
-        'ManagementFeeINR',
-        'CreatorPayoutINR',
-        'TotalBrandPayableINR',
+        'PlatformCommission',
+        'ManagementFee',
+        'CreatorPayout',
+        'TotalBrandPayable',
         'BrandPaymentStatus',
         'CreatorPayoutStatus',
       ],
       data.transactions.map((t) => [
         t.transactionId,
         t.campaignId,
-        t.grossBudgetINR,
+        t.grossBudget,
         t.commissionPct,
-        t.platformCommissionINR,
-        t.managementFeeINR,
-        t.creatorPayoutINR,
-        t.totalBrandPayableINR,
+        t.platformCommission,
+        t.managementFee,
+        t.creatorPayout,
+        t.totalBrandPayable,
         t.brandPaymentStatus,
         t.creatorPayoutStatus,
       ])
@@ -480,7 +487,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   return (
     <DashboardLayout
       title="Operations Command Centre"
-      subtitle={`Hyperlocal Network Control · Pilot Pincode ${APP_CONFIG.pilotPincode}`}
+      subtitle="Global Hyperlocal Network Control"
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={setActiveTab}
@@ -526,9 +533,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <StatCard
-                    label="Platform Revenue"
-                    value={formatINR(data.kpis.grossPlatformRevenueINR)}
-                    subtext={`Net Profit: ${formatINR(data.kpis.netProfitINR)}`}
+                    label={`Platform Revenue (${currency})`}
+                    value={formatCurrency(data.kpis.grossPlatformRevenue, currency)}
+                    subtext={`Net Profit: ${formatCurrency(data.kpis.netProfit, currency)}`}
                     icon={<TrendingUp className="h-5 w-5 text-[#FF0000]" />}
                     accentRed
                   />
@@ -547,20 +554,19 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                   <StatCard
                     label="Pending Approvals"
                     value={data.kpis.pendingApprovalsCount}
-                    subtext="Creators, payouts & subscriptions"
+                    subtext="Creators, payouts & plans"
                     icon={<CheckCircle2 className="h-5 w-5 text-amber-500" />}
                   />
                 </div>
 
-                {/* 48-Hour 700084 Launch Sprint Tracker */}
                 <div className="yt-surface rounded-2xl border p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-base font-extrabold text-neutral-900 dark:text-white">
-                        Kolkata {APP_CONFIG.pilotPincode} — 48-Hour Launch &amp; 60–90 Day Experiment Tracker
+                        Global Launch Sprint &amp; Active Postal Catchments
                       </h2>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                        Measured strictly from live Google Sheets rows (zero simulated metrics).
+                        Measured strictly from live Google Sheets records.
                       </p>
                     </div>
                     <Button size="sm" onClick={() => setActiveTab('leads')}>
@@ -571,57 +577,37 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                   <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
                       <div className="flex justify-between text-xs font-bold">
-                        <span>700084 Creators Onboarded</span>
+                        <span>Active Postal Zones</span>
                         <span className="font-mono-nums text-[#FF0000]">
-                          {data.kpis.pilot700084Creators} / {APP_CONFIG.launchSprintTargets.initialCreatorsGoal}
+                          {data.kpis.activePostalCodes} Covered
                         </span>
                       </div>
-                      <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                        <div
-                          className="h-full rounded-full bg-[#FF0000]"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (data.kpis.pilot700084Creators /
-                                APP_CONFIG.launchSprintTargets.initialCreatorsGoal) *
-                                100
-                            )}%`,
-                          }}
-                        />
-                      </div>
+                      <p className="mt-2 text-xs text-neutral-500">
+                        Pincodes &amp; ZIPs across active countries
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
                       <div className="flex justify-between text-xs font-bold">
-                        <span>700084 Retail Pitches</span>
+                        <span>Active Retailer Leads</span>
                         <span className="font-mono-nums text-[#065FD4] dark:text-[#3EA6FF]">
-                          {data.kpis.pilot700084Leads} / {APP_CONFIG.launchSprintTargets.initialRetailersGoal}
+                          {data.kpis.activeLeads} Prospects
                         </span>
                       </div>
-                      <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-                        <div
-                          className="h-full rounded-full bg-[#065FD4] dark:bg-[#3EA6FF]"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (data.kpis.pilot700084Leads /
-                                APP_CONFIG.launchSprintTargets.initialRetailersGoal) *
-                                100
-                            )}%`,
-                          }}
-                        />
-                      </div>
+                      <p className="mt-2 text-xs text-neutral-500">
+                        Inbound &amp; outreach sales pipeline
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
                       <div className="flex justify-between text-xs font-bold">
-                        <span>Expenses vs. Revenue</span>
+                        <span>Total Operational Expenses</span>
                         <span className="font-mono-nums text-emerald-600 dark:text-emerald-400">
-                          Exp: {formatINR(data.kpis.totalExpensesINR)}
+                          {formatCurrency(data.kpis.totalExpenses, currency)}
                         </span>
                       </div>
                       <p className="mt-2 font-mono-nums text-xs text-neutral-600 dark:text-neutral-300">
-                        Net: {formatINR(data.kpis.netProfitINR)} (Goal: $1k–$2.5k/mo eq.)
+                        Net Profit: {formatCurrency(data.kpis.netProfit, currency)}
                       </p>
                     </div>
                   </div>
@@ -629,25 +615,25 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               </>
             )}
 
-            {/* ---------------- 48H LAUNCH & LEADS TAB ---------------- */}
+            {/* ---------------- LEADS & OUTREACH TAB ---------------- */}
             {activeTab === 'leads' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                    Local Retailer Outreach &amp; Inbound Leads ({data.leads.length})
+                    Local Business Outreach &amp; Inbound Leads ({data.leads.length})
                   </h2>
                   <Button size="sm" onClick={() => setLeadModalOpen(true)} icon={<Plus className="h-4 w-4" />}>
-                    Add Retailer Lead
+                    Add Business Lead
                   </Button>
                 </div>
 
                 {data.leads.length === 0 ? (
                   <EmptyState
-                    title="No Retail Leads Logged Yet"
-                    description="Start your 48-hour Kolkata 700084 outreach sprint by logging your first 5 local retail prospects."
+                    title="No Leads Logged Yet"
+                    description="Start your local merchant outreach by logging your first target business."
                     action={
                       <Button size="sm" onClick={() => setLeadModalOpen(true)}>
-                        Log First Retailer
+                        Log First Business
                       </Button>
                     }
                   />
@@ -658,7 +644,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         <thead className="bg-neutral-50 text-xs font-bold uppercase text-neutral-500 dark:bg-[#212121] dark:text-neutral-400">
                           <tr>
                             <th className="px-4 py-3">Business</th>
-                            <th className="px-4 py-3">Pin · Category</th>
+                            <th className="px-4 py-3">Location · Category</th>
                             <th className="px-4 py-3">Contact</th>
                             <th className="px-4 py-3">Stage</th>
                             <th className="px-4 py-3 text-right">Actions</th>
@@ -672,7 +658,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                                 <p className="text-xs text-neutral-500">{l.notes}</p>
                               </td>
                               <td className="px-4 py-3 text-xs">
-                                <span className="font-mono-nums font-bold">{l.pincode}</span> · {l.category}
+                                <span className="font-mono-nums font-bold">{l.postalCode}</span> · {l.city}, {l.country} ({l.category})
                               </td>
                               <td className="px-4 py-3 text-xs">
                                 <p>{l.contactName}</p>
@@ -711,7 +697,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                                   {l.phone && (
                                     <a
                                       href={buildWhatsAppShareUrl(
-                                        `Hello ${l.contactName || l.businessName}, sharing our ${APP_CONFIG.brandName} local creator partnership proposal for ${l.pincode}!`,
+                                        `Hello ${l.contactName || l.businessName}, sharing our ${APP_CONFIG.brandName} partnership proposal for ${l.city}!`,
                                         l.phone
                                       )}
                                       target="_blank"
@@ -742,7 +728,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                 {data.creators.length === 0 ? (
                   <EmptyState
                     title="No Creator Applications Yet"
-                    description="Recruit your first 10 micro-influencers in Kolkata 700084 via /register/creator."
+                    description="Creators who apply via /register/creator will appear here for 4-point verification."
                   />
                 ) : (
                   <div className="space-y-3">
@@ -760,11 +746,11 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                               </span>
                               <StatusBadge status={cr.verificationStatus} />
                               <span className="font-mono-nums rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-bold dark:bg-[#272727]">
-                                Pin {cr.pincode} ({cr.locality})
+                                Postal {cr.postalCode} ({cr.city}, {cr.country})
                               </span>
                             </div>
                             <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                              {cr.platform} · {cr.niche} · Followers: {cr.followersCount} · Avg Views: {cr.avgViews} · Eng: {cr.engagementRatePct}% · Local Aud: {cr.localAudiencePct}%
+                              {cr.platform} · {cr.niche} · Followers: {formatCompactCount(cr.followersCount)} · Avg Views: {formatCompactCount(cr.avgViews)} · Eng: {cr.engagementRatePct}% · Local Aud: {cr.localAudiencePct}%
                             </p>
                             {safeProfile && (
                               <a
@@ -823,7 +809,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                 {data.campaigns.length === 0 ? (
                   <EmptyState
                     title="No Campaigns Created Yet"
-                    description="Campaigns submitted by local brands appear here for matchmaking and SLA tracking."
+                    description="Campaigns submitted by local businesses appear here for matchmaking and SLA tracking."
                   />
                 ) : (
                   <div className="yt-surface overflow-hidden rounded-2xl border">
@@ -832,7 +818,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         <thead className="bg-neutral-50 text-xs font-bold uppercase text-neutral-500 dark:bg-[#212121] dark:text-neutral-400">
                           <tr>
                             <th className="px-4 py-3">Campaign</th>
-                            <th className="px-4 py-3">Pin · Budget</th>
+                            <th className="px-4 py-3">Target Location · Budget</th>
                             <th className="px-4 py-3">Assigned Creator</th>
                             <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3 text-right">Matchmaking</th>
@@ -844,11 +830,11 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                               <td className="px-4 py-3">
                                 <p className="font-bold text-neutral-900 dark:text-white">{c.title}</p>
                                 <p className="font-mono-nums text-xs text-neutral-500">
-                                  {c.campaignId} · Due {formatDateIST(c.dueDate)}
+                                  {c.campaignId} · Due {formatDateLocal(c.dueDate)}
                                 </p>
                               </td>
                               <td className="px-4 py-3 font-mono-nums text-xs">
-                                {c.targetPincode} · {formatINR(c.campaignBudgetINR)}
+                                {c.targetPostalCode}, {c.targetCity} · {formatCurrency(c.campaignBudget, currency)}
                               </td>
                               <td className="px-4 py-3 text-xs">
                                 {c.assignedCreatorHandle || c.assignedCreatorId || 'Unassigned'}
@@ -881,7 +867,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                    Deterministic Commission &amp; Payout Approvals
+                    Deterministic Commission &amp; Payout Approvals ({currency})
                   </h2>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -927,17 +913,17 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                               <td className="px-4 py-3 text-xs">
                                 <p className="font-mono-nums font-bold">{tx.transactionId}</p>
                                 <p className="font-mono-nums text-neutral-500">
-                                  {tx.campaignId} {tx.paymentRef ? `· UTR: ${tx.paymentRef}` : ''}
+                                  {tx.campaignId} {tx.paymentRef ? `· Ref: ${tx.paymentRef}` : ''}
                                 </p>
                               </td>
                               <td className="px-4 py-3 font-mono-nums font-bold">
-                                {formatINR(tx.totalBrandPayableINR)}
+                                {formatCurrency(tx.totalBrandPayable, currency)}
                               </td>
                               <td className="px-4 py-3 font-mono-nums text-[#FF0000] font-bold">
-                                {formatINR(tx.platformCommissionINR + tx.managementFeeINR)}
+                                {formatCurrency(tx.platformCommission + tx.managementFee, currency)}
                               </td>
                               <td className="px-4 py-3 font-mono-nums text-emerald-600 font-bold">
-                                {formatINR(tx.creatorPayoutINR)}
+                                {formatCurrency(tx.creatorPayout, currency)}
                               </td>
                               <td className="px-4 py-3 space-x-1">
                                 <StatusBadge status={tx.brandPaymentStatus} />
@@ -1005,10 +991,10 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                               <p className="font-bold text-neutral-900 dark:text-white">
                                 {ex.category}: {ex.description}
                               </p>
-                              <p className="text-neutral-500">{formatDateIST(ex.date)}</p>
+                              <p className="text-neutral-500">{formatDateLocal(ex.date)}</p>
                             </div>
                             <span className="font-mono-nums font-bold text-rose-600">
-                              -{formatINR(ex.amountINR)}
+                              -{formatCurrency(ex.amount, currency)}
                             </span>
                           </div>
                         ))}
@@ -1034,7 +1020,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                                 {sub.businessName || sub.brandId} · {sub.planName}
                               </p>
                               <p className="font-mono-nums text-neutral-500">
-                                {formatINR(sub.monthlyFeeINR)}/mo · Renews {formatDateIST(sub.renewalDate)}
+                                {formatCurrency(sub.monthlyFee, currency)}/mo · Renews {formatDateLocal(sub.renewalDate)}
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1079,7 +1065,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-[#FF0000]">{pkg.billingCycle}</span>
                           <span className="font-mono-nums text-sm font-extrabold">
-                            {formatINR(pkg.basePriceINR)}
+                            {formatCurrency(pkg.basePrice, currency)}
                           </span>
                         </div>
                         <h3 className="mt-2 text-sm font-extrabold text-neutral-900 dark:text-white">
@@ -1171,7 +1157,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                       <span>Gemini Free-Tier Operations Assistant</span>
                     </div>
                     <h2 className="mt-1 text-lg font-extrabold text-neutral-900 dark:text-white">
-                      Draft Local Retail Pitches &amp; Campaign Briefs
+                      Draft Local Business Pitches &amp; Campaign Briefs
                     </h2>
                     <form onSubmit={(e) => void handleAskGemini(e)} className="mt-4 space-y-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1184,7 +1170,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                             )
                           }
                           options={[
-                            { value: 'RETAIL_PITCH', label: '48h Retailer Pitch Drafter' },
+                            { value: 'RETAIL_PITCH', label: 'Local Business Pitch Drafter' },
                             { value: 'BRIEF_ENHANCER', label: 'Campaign Brief Structurer' },
                             { value: 'CREATOR_FIT', label: 'Creator Fit Rationale' },
                           ]}
@@ -1200,7 +1186,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         />
                       </div>
                       <TextArea
-                        label="Context (Business category, locality, offer)"
+                        label="Context (Business category, neighborhood, offer)"
                         rows={3}
                         value={aiPromptInput}
                         onChange={(e) => setAiPromptInput(e.target.value)}
@@ -1238,7 +1224,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         loading={busyKey === 'DAILY_SWEEP'}
                         onClick={() => void handleRunAutomation('DAILY_SWEEP')}
                       >
-                        Run Daily Follow-up &amp; Renewal Sweep
+                        Run Daily Follow-up &amp; Session Purge
                       </Button>
                       <Button
                         variant="outline"
@@ -1332,7 +1318,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                         {data.auditLogs.slice(0, 30).map((log) => (
                           <tr key={log.logId}>
                             <td className="px-4 py-2.5 font-mono-nums text-neutral-500">
-                              {formatDateTimeIST(log.timestamp)}
+                              {formatDateTimeLocal(log.timestamp)}
                             </td>
                             <td className="px-4 py-2.5 font-mono-nums">
                               {log.actorRole} ({log.actorUserId})
@@ -1359,7 +1345,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       <Modal
         isOpen={leadModalOpen}
         onClose={() => setLeadModalOpen(false)}
-        title="Add Local Retail Lead (48h Sprint)"
+        title="Add Local Business Lead"
       >
         <form onSubmit={(e) => void handleCreateLead(e)} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1368,48 +1354,67 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               required
               value={leadBiz}
               onChange={(e) => setLeadBiz(e.target.value)}
+              placeholder="e.g., Riverside Cafe"
             />
             <Input
               label="Contact Person"
               value={leadContact}
               onChange={(e) => setLeadContact(e.target.value)}
+              placeholder="e.g., Taylor Smith"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Phone / WhatsApp"
+              label="Phone / Mobile"
               value={leadPhone}
               onChange={(e) => setLeadPhone(e.target.value)}
+              placeholder="+1 555 0192"
             />
             <Input
               label="Email"
               type="email"
               value={leadEmail}
               onChange={(e) => setLeadEmail(e.target.value)}
+              placeholder="owner@cafe.com"
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input
-              label="Pincode"
+              label="Postal / ZIP Code"
               required
-              maxLength={6}
-              value={leadPincode}
-              onChange={(e) => setLeadPincode(e.target.value)}
+              value={leadPostalCode}
+              onChange={(e) => setLeadPostalCode(e.target.value)}
+              placeholder="10001"
             />
-            <Select
-              label="Category"
-              value={leadCategory}
-              onChange={(e) => setLeadCategory(e.target.value)}
-              options={APP_CONFIG.retailCategories
-                .filter((c) => c !== 'All Categories')
-                .map((c) => ({ value: c, label: c }))}
+            <Input
+              label="City"
+              required
+              value={leadCity}
+              onChange={(e) => setLeadCity(e.target.value)}
+              placeholder="New York"
+            />
+            <Input
+              label="Country"
+              required
+              value={leadCountry}
+              onChange={(e) => setLeadCountry(e.target.value)}
+              placeholder="United States"
             />
           </div>
+          <Select
+            label="Category"
+            value={leadCategory}
+            onChange={(e) => setLeadCategory(e.target.value)}
+            options={APP_CONFIG.retailCategories
+              .filter((c) => c !== 'All Categories')
+              .map((c) => ({ value: c, label: c }))}
+          />
           <TextArea
             label="Pitch Notes"
             rows={2}
             value={leadNotes}
             onChange={(e) => setLeadNotes(e.target.value)}
+            placeholder="Campaign goals, preferred platform..."
           />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setLeadModalOpen(false)}>
@@ -1452,7 +1457,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Amount (INR)"
+              label={`Amount (${currency})`}
               type="number"
               min={1}
               required
@@ -1498,7 +1503,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               required
               value={pkgSlug}
               onChange={(e) => setPkgSlug(e.target.value)}
-              placeholder="festive-combo-sprint"
+              placeholder="weekend-blitz-sprint"
             />
           </div>
           <Input
@@ -1521,7 +1526,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           />
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Input
-              label="Base Price (INR)"
+              label={`Base Price (${currency})`}
               type="number"
               value={pkgPrice}
               onChange={(e) => setPkgPrice(e.target.value)}
@@ -1533,7 +1538,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               onChange={(e) => setPkgComm(e.target.value)}
             />
             <Input
-              label="Mgmt Fee (INR)"
+              label={`Mgmt Fee (${currency})`}
               type="number"
               value={pkgMgmt}
               onChange={(e) => setPkgMgmt(e.target.value)}
