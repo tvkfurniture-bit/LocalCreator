@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../services/apiClient';
 import type { BrandDashboardPayload, CampaignRecord } from '../../types';
@@ -21,9 +22,9 @@ import {
   calculateDeterministicFinancials,
   exportRowsToCsv,
   formatCompactCount,
-  formatDateIST,
-  formatINR,
-  isValidIndianPincode,
+  formatCurrency,
+  formatDateLocal,
+  isValidPostalCode,
   sanitizeSafeUrl,
 } from '../../utils/formatters';
 import { DashboardLayout, type DashboardNavItem } from '../../components/layout/DashboardLayout';
@@ -45,6 +46,7 @@ interface BrandDashboardPageProps {
 }
 
 export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
+  const { currency } = useAuth();
   const { showToast, confirmAction } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(true);
@@ -60,11 +62,13 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [objective, setObjective] = useState('Store Walk-Ins & Local Offer');
-  const [targetPincode, setTargetPincode] = useState<string>(APP_CONFIG.pilotPincode);
+  const [targetPostalCode, setTargetPostalCode] = useState('');
+  const [targetCity, setTargetCity] = useState('');
+  const [targetCountry, setTargetCountry] = useState('United States');
   const [category, setCategory] = useState<string>(APP_CONFIG.retailCategories[1]);
-  const [deliverableType, setDeliverableType] = useState('1 Short-Form Reel / YouTube Short (45–60s)');
+  const [deliverableType, setDeliverableType] = useState('1 Short-Form Reel / YouTube Short / TikTok (45–60s)');
   const [briefText, setBriefText] = useState('');
-  const [campaignBudgetINR, setCampaignBudgetINR] = useState('8500');
+  const [campaignBudget, setCampaignBudget] = useState('250');
   const [dueDate, setDueDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 7);
@@ -82,8 +86,14 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
     const res = await apiClient.getBrandDashboard();
     if (res.success && res.data) {
       setData(res.data);
-      if (res.data.brand?.pincode) {
-        setTargetPincode(res.data.brand.pincode);
+      if (res.data.brand?.postalCode) {
+        setTargetPostalCode(res.data.brand.postalCode);
+      }
+      if (res.data.brand?.city) {
+        setTargetCity(res.data.brand.city);
+      }
+      if (res.data.brand?.country) {
+        setTargetCountry(res.data.brand.country);
       }
       if (res.data.brand?.category) {
         setCategory(res.data.brand.category);
@@ -101,11 +111,11 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
   const budgetBreakdown = useMemo(
     () =>
       calculateDeterministicFinancials(
-        Number(campaignBudgetINR) || 0,
+        Number(campaignBudget) || 0,
         APP_CONFIG.financials.defaultCommissionPct,
-        APP_CONFIG.financials.defaultManagementFeeINR
+        APP_CONFIG.financials.defaultManagementFee
       ),
-    [campaignBudgetINR]
+    [campaignBudget]
   );
 
   const pendingReviewsCount = useMemo(
@@ -139,13 +149,13 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
       showToast('Campaign title and brief details are required.', 'error');
       return;
     }
-    if (!isValidIndianPincode(targetPincode)) {
-      showToast('Enter a valid 6-digit target Indian pincode.', 'error');
+    if (!isValidPostalCode(targetPostalCode)) {
+      showToast('Enter a valid target postal or ZIP code.', 'error');
       return;
     }
-    const budget = Number(campaignBudgetINR);
-    if (!Number.isFinite(budget) || budget < 1000) {
-      showToast('Minimum campaign budget is ₹1,000.', 'error');
+    const budget = Number(campaignBudget);
+    if (!Number.isFinite(budget) || budget < APP_CONFIG.financials.minCampaignBudget) {
+      showToast(`Minimum campaign budget is ${formatCurrency(APP_CONFIG.financials.minCampaignBudget, currency)}.`, 'error');
       return;
     }
 
@@ -153,11 +163,13 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
     const res = await apiClient.createCampaign({
       title: title.trim(),
       objective,
-      targetPincode: targetPincode.trim(),
+      targetPostalCode: targetPostalCode.trim(),
+      targetCity: targetCity.trim() || 'Local City',
+      targetCountry: targetCountry.trim() || 'Global',
       category,
       deliverableType,
       briefText: briefText.trim(),
-      campaignBudgetINR: Math.round(budget),
+      campaignBudget: Math.round(budget),
       dueDate,
     });
     setCreating(false);
@@ -231,8 +243,8 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
 
   const handleSubmitPaymentRef = async (transactionId: string) => {
     const ref = (paymentRefMap[transactionId] || '').trim();
-    if (ref.length < 6) {
-      showToast('Enter a valid UPI UTR or bank transaction reference (min 6 chars).', 'error');
+    if (ref.length < 4) {
+      showToast('Enter a valid payment or bank transaction reference (min 4 characters).', 'error');
       return;
     }
     setBusyId(transactionId);
@@ -247,16 +259,16 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
     }
   };
 
-  const handleRequestSubscription = async (planName: string, monthlyFeeINR: number, includedCampaigns: number) => {
+  const handleRequestSubscription = async (planName: string, monthlyFee: number, includedCampaigns: number) => {
     const ok = await confirmAction({
       title: `Request ${planName.replace(/_/g, ' ')}`,
-      message: `Submit a subscription activation request for ${formatINR(monthlyFeeINR)}/month (${includedCampaigns} managed campaigns)? Admin will activate after payment verification.`,
+      message: `Submit a subscription activation request for ${formatCurrency(monthlyFee, currency)}/month (${includedCampaigns} managed campaigns)? Admin will activate after payment verification.`,
       confirmLabel: 'Submit Request',
     });
     if (!ok) return;
 
     setBusyId(planName);
-    const res = await apiClient.requestSubscription({ planName, monthlyFeeINR, includedCampaigns });
+    const res = await apiClient.requestSubscription({ planName, monthlyFee, includedCampaigns });
     setBusyId('');
 
     if (res.success) {
@@ -275,13 +287,15 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
   const handleExportCampaignsCsv = () => {
     if (!data?.campaigns.length) return;
     exportRowsToCsv(
-      'pinreach-brand-campaigns.csv',
-      ['CampaignID', 'Title', 'TargetPincode', 'BudgetINR', 'CommissionPct', 'Status', 'DueDate'],
+      'localcreator-brand-campaigns.csv',
+      ['CampaignID', 'Title', 'PostalCode', 'City', 'Country', 'Budget', 'CommissionPct', 'Status', 'DueDate'],
       data.campaigns.map((c) => [
         c.campaignId,
         c.title,
-        c.targetPincode,
-        c.campaignBudgetINR,
+        c.targetPostalCode,
+        c.targetCity,
+        c.targetCountry,
+        c.campaignBudget,
         c.commissionPct,
         c.status,
         c.dueDate,
@@ -289,7 +303,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
     );
   };
 
-  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://pinreach.in';
+  const shareOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://localcreator.app';
   const brandReferralLink = `${shareOrigin}/#/register/brand?ref=${data?.brand?.referralCode || ''}`;
 
   return (
@@ -297,7 +311,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
       title={data?.brand?.businessName || 'Brand Studio'}
       subtitle={
         data?.brand
-          ? `Pincode ${data.brand.pincode} · ${data.brand.locality}, ${data.brand.city}`
+          ? `${data.brand.category} · Postal ${data.brand.postalCode} (${data.brand.city}, ${data.brand.country})`
           : 'Manage hyperlocal video campaigns & creator approvals'
       }
       navItems={navItems}
@@ -355,15 +369,16 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                   <StatCard
                     label="Vetted Local Creators"
                     value={data.verifiedCreatorsPool.length}
-                    subtext={`Verified across active pincodes`}
+                    subtext="Verified in your target markets"
                     icon={<Users className="h-5 w-5 text-[#065FD4] dark:text-[#3EA6FF]" />}
                   />
                   <StatCard
-                    label="Verified Spend"
-                    value={formatINR(
+                    label={`Verified Spend (${currency})`}
+                    value={formatCurrency(
                       data.transactions
                         .filter((t) => t.brandPaymentStatus === 'Verified')
-                        .reduce((acc, t) => acc + t.totalBrandPayableINR, 0)
+                        .reduce((acc, t) => acc + t.totalBrandPayable, 0),
+                      currency
                     )}
                     subtext="Transparent ledger total"
                     icon={<CreditCard className="h-5 w-5 text-emerald-500" />}
@@ -373,8 +388,8 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                 {data.campaigns.length === 0 ? (
                   <EmptyState
                     icon={<Sparkles className="h-6 w-6 text-[#FF0000]" />}
-                    title="Launch Your First Hyperlocal Campaign"
-                    description={`Create a brief targeting pincode ${data.brand.pincode} and get automatically matched with verified local micro-influencers.`}
+                    title="Launch Your First Local Campaign"
+                    description={`Create a brief targeting postal zone ${data.brand.postalCode} (${data.brand.city}) and get automatically matched with verified local creators.`}
                     action={
                       <Button onClick={() => setCreateOpen(true)} icon={<Plus className="h-4 w-4" />}>
                         Create Campaign Brief
@@ -401,7 +416,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                         <thead className="bg-neutral-50 text-xs font-bold uppercase text-neutral-500 dark:bg-[#212121] dark:text-neutral-400">
                           <tr>
                             <th className="px-5 py-3">Campaign</th>
-                            <th className="px-5 py-3">Pincode</th>
+                            <th className="px-5 py-3">Postal / City</th>
                             <th className="px-5 py-3">Budget</th>
                             <th className="px-5 py-3">Status</th>
                             <th className="px-5 py-3">Due</th>
@@ -414,15 +429,17 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                               <td className="px-5 py-3.5 font-semibold text-neutral-900 dark:text-white">
                                 {c.title}
                               </td>
-                              <td className="px-5 py-3.5 font-mono-nums text-xs">{c.targetPincode}</td>
+                              <td className="px-5 py-3.5 font-mono-nums text-xs">
+                                {c.targetPostalCode} · {c.targetCity}
+                              </td>
                               <td className="px-5 py-3.5 font-mono-nums font-bold">
-                                {formatINR(c.campaignBudgetINR)}
+                                {formatCurrency(c.campaignBudget, currency)}
                               </td>
                               <td className="px-5 py-3.5">
                                 <StatusBadge status={c.status} />
                               </td>
                               <td className="px-5 py-3.5 text-xs text-neutral-500">
-                                {formatDateIST(c.dueDate)}
+                                {formatDateLocal(c.dueDate)}
                               </td>
                               <td className="px-5 py-3.5 text-right">
                                 <Button
@@ -489,7 +506,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <span className="font-mono-nums text-[11px] font-semibold text-neutral-500">
-                                {c.campaignId} · Pin {c.targetPincode}
+                                {c.campaignId} · {c.targetPostalCode}, {c.targetCity}
                               </span>
                               <h3 className="mt-1 truncate text-base font-extrabold text-neutral-900 dark:text-white">
                                 {c.title}
@@ -502,7 +519,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                           </p>
                           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-xs dark:border-neutral-800">
                             <span className="font-mono-nums font-bold text-neutral-900 dark:text-white">
-                              Budget: {formatINR(c.campaignBudgetINR)}
+                              Budget: {formatCurrency(c.campaignBudget, currency)}
                             </span>
                             <span className="text-neutral-500">
                               {cMatches.length} Matches · {cDeliv.length} Deliverable(s)
@@ -525,12 +542,12 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
             {activeTab === 'creators' && (
               <div className="space-y-4">
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">
-                  Verified micro-influencers available for hyperlocal matchmaking.
+                  Verified neighborhood creators available for matching.
                 </p>
                 {data.verifiedCreatorsPool.length === 0 ? (
                   <EmptyState
                     title="No Verified Creators in Pool Yet"
-                    description="Creators appear here automatically once Admin completes 4-point pincode verification."
+                    description="Creators appear here automatically once Admin completes 4-point verification."
                   />
                 ) : (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -538,7 +555,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                       <div key={cr.creatorId} className="yt-card-interactive rounded-2xl p-5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono-nums rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-bold dark:bg-[#272727]">
-                            {cr.pincode} · {cr.locality}
+                            {cr.postalCode} · {cr.city}
                           </span>
                           <span className="font-mono-nums text-xs font-bold text-[#065FD4] dark:text-[#3EA6FF]">
                             Score {cr.qualityScore}/100
@@ -561,7 +578,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                           </div>
                           <div>
                             <p className="text-neutral-500">Base Rate</p>
-                            <p className="font-mono-nums font-bold">{formatINR(cr.baseRateINR)}</p>
+                            <p className="font-mono-nums font-bold">{formatCurrency(cr.baseRate, currency)}</p>
                           </div>
                         </div>
                       </div>
@@ -576,13 +593,13 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
               <div className="space-y-6">
                 <div className="yt-surface rounded-2xl border p-5">
                   <h2 className="text-base font-bold text-neutral-900 dark:text-white">
-                    Campaign Invoices &amp; UPI/Bank Payment References
+                    Campaign Invoices &amp; Settlement References
                   </h2>
                   <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    Submit your UPI UTR / Bank Transfer reference below so Admin can verify and release creator payouts.
+                    Submit your payment reference or transfer confirmation below for Admin verification.
                   </p>
                   {data.transactions.length === 0 ? (
-                    <p className="mt-4 text-sm text-neutral-500">No financial transactions generated yet.</p>
+                    <p className="mt-4 text-sm text-neutral-500">No transactions generated yet.</p>
                   ) : (
                     <div className="mt-4 space-y-3">
                       {data.transactions.map((tx) => (
@@ -596,9 +613,9 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                               <StatusBadge status={tx.brandPaymentStatus} />
                             </div>
                             <p className="mt-1 text-sm font-bold text-neutral-900 dark:text-white">
-                              Total Payable: {formatINR(tx.totalBrandPayableINR)}{' '}
+                              Total Payable: {formatCurrency(tx.totalBrandPayable, currency)}{' '}
                               <span className="text-xs font-normal text-neutral-500">
-                                (Budget {formatINR(tx.grossBudgetINR)} + Mgmt {formatINR(tx.managementFeeINR)})
+                                (Budget {formatCurrency(tx.grossBudget, currency)} + Mgmt {formatCurrency(tx.managementFee, currency)})
                               </span>
                             </p>
                             {tx.paymentRef && (
@@ -612,7 +629,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                               <input
                                 type="text"
-                                placeholder="Enter UPI UTR / Ref #"
+                                placeholder="Enter Payment / Wire Ref #"
                                 value={paymentRefMap[tx.transactionId] || ''}
                                 onChange={(e) =>
                                   setPaymentRefMap((prev) => ({
@@ -647,9 +664,9 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                   </p>
                   <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
                     {[
-                      { name: 'Starter_Monthly', fee: 15000, count: 2 },
-                      { name: 'Growth_Monthly', fee: 30000, count: 4 },
-                      { name: 'MultiOutlet_Monthly', fee: 55000, count: 8 },
+                      { name: 'Starter_Monthly', fee: 350, count: 2 },
+                      { name: 'Growth_Monthly', fee: 750, count: 4 },
+                      { name: 'MultiLocation_Monthly', fee: 1400, count: 8 },
                     ].map((plan) => (
                       <div
                         key={plan.name}
@@ -659,7 +676,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                           {plan.name.replace(/_/g, ' ')}
                         </h3>
                         <p className="mt-1 font-mono-nums text-xl font-extrabold text-[#FF0000]">
-                          {formatINR(plan.fee)}
+                          {formatCurrency(plan.fee, currency)}
                           <span className="text-xs font-normal text-neutral-500">/mo</span>
                         </p>
                         <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
@@ -742,7 +759,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
             {activeTab === 'referrals' && (
               <div className="yt-surface rounded-2xl border p-6">
                 <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-                  Invite Neighbouring Local Businesses
+                  Invite Neighboring Businesses
                 </h2>
                 <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                   Share your unique referral link. Rewards are credited once the referred business completes a campaign.
@@ -754,7 +771,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                 </div>
                 <div className="mt-4">
                   <ShareButtons
-                    shareText={`We are using ${APP_CONFIG.brandName} to partner with verified local creators in Kolkata! Join with my link:`}
+                    shareText={`We are using ${APP_CONFIG.brandName} to partner with neighborhood creators! Join with my link:`}
                     shareUrl={brandReferralLink}
                   />
                 </div>
@@ -776,17 +793,34 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Weekend Cold Coffee & Combo Reel"
+            placeholder="e.g., Weekend Brunch & Coffee Special"
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input
-              label="Target Pincode"
+              label="Target Postal / ZIP Code"
               required
-              maxLength={6}
-              value={targetPincode}
-              onChange={(e) => setTargetPincode(e.target.value)}
+              value={targetPostalCode}
+              onChange={(e) => setTargetPostalCode(e.target.value)}
+              placeholder="e.g., 10001, SW1A 1AA"
             />
+            <Input
+              label="Target City"
+              required
+              value={targetCity}
+              onChange={(e) => setTargetCity(e.target.value)}
+              placeholder="e.g., New York, London"
+            />
+            <Input
+              label="Country"
+              required
+              value={targetCountry}
+              onChange={(e) => setTargetCountry(e.target.value)}
+              placeholder="e.g., United States"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select
               label="Category"
               value={category}
@@ -795,31 +829,29 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                 .filter((c) => c !== 'All Categories')
                 .map((c) => ({ value: c, label: c }))}
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
               label="Objective"
               required
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
             />
-            <Input
-              label="Deliverable Format"
-              required
-              value={deliverableType}
-              onChange={(e) => setDeliverableType(e.target.value)}
-            />
           </div>
+
+          <Input
+            label="Deliverable Format"
+            required
+            value={deliverableType}
+            onChange={(e) => setDeliverableType(e.target.value)}
+          />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Campaign Gross Budget (INR)"
+              label={`Campaign Budget (${currency})`}
               type="number"
-              min={1000}
+              min={APP_CONFIG.financials.minCampaignBudget}
               required
-              value={campaignBudgetINR}
-              onChange={(e) => setCampaignBudgetINR(e.target.value)}
+              value={campaignBudget}
+              onChange={(e) => setCampaignBudget(e.target.value)}
             />
             <Input
               label="Target Go-Live Date"
@@ -836,33 +868,33 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
             rows={3}
             value={briefText}
             onChange={(e) => setBriefText(e.target.value)}
-            placeholder="Describe key products/services to highlight, Bengali/English voiceover preference, and store address..."
+            placeholder="Describe key products to feature, voiceover style, address, and target customers..."
           />
 
           {/* Live Deterministic Fee Summary */}
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-xs dark:border-neutral-800 dark:bg-[#212121]">
             <p className="font-bold text-neutral-900 dark:text-white">
-              Deterministic Pricing Breakdown
+              Deterministic Pricing Breakdown ({currency})
             </p>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div>
                 <span className="text-neutral-500">Creator Payout:</span>
                 <p className="font-mono-nums font-bold text-emerald-600">
-                  {formatINR(budgetBreakdown.creatorPayoutINR)}
+                  {formatCurrency(budgetBreakdown.creatorPayout, currency)}
                 </p>
               </div>
               <div>
                 <span className="text-neutral-500">Commission ({budgetBreakdown.commissionPct}%):</span>
-                <p className="font-mono-nums font-bold">{formatINR(budgetBreakdown.platformCommissionINR)}</p>
+                <p className="font-mono-nums font-bold">{formatCurrency(budgetBreakdown.platformCommission, currency)}</p>
               </div>
               <div>
                 <span className="text-neutral-500">Mgmt Fee:</span>
-                <p className="font-mono-nums font-bold">{formatINR(budgetBreakdown.managementFeeINR)}</p>
+                <p className="font-mono-nums font-bold">{formatCurrency(budgetBreakdown.managementFee, currency)}</p>
               </div>
               <div>
                 <span className="text-neutral-500">Total Payable:</span>
                 <p className="font-mono-nums font-bold text-[#FF0000]">
-                  {formatINR(budgetBreakdown.totalBrandPayableINR)}
+                  {formatCurrency(budgetBreakdown.totalBrandPayable, currency)}
                 </p>
               </div>
             </div>
@@ -889,12 +921,11 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-50 p-3 dark:bg-[#212121]">
               <span className="font-mono-nums text-xs font-semibold">
-                Pin {selectedCampaign.targetPincode} · Budget {formatINR(selectedCampaign.campaignBudgetINR)}
+                {selectedCampaign.targetPostalCode}, {selectedCampaign.targetCity} · Budget {formatCurrency(selectedCampaign.campaignBudget, currency)}
               </span>
               <StatusBadge status={selectedCampaign.status} />
             </div>
 
-            {/* Matched Creators */}
             <div>
               <h4 className="text-sm font-bold text-neutral-900 dark:text-white">
                 Matched Local Creators
@@ -942,7 +973,6 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
               </div>
             </div>
 
-            {/* Deliverables Review */}
             <div>
               <h4 className="text-sm font-bold text-neutral-900 dark:text-white">
                 Submitted Content Deliverables
@@ -991,7 +1021,7 @@ export function BrandDashboardPage({ onNavigate }: BrandDashboardPageProps) {
                             )}
                           </div>
                           <p className="mt-2 font-mono-nums text-[11px] text-neutral-500">
-                            Reported Metrics: {d.reportedViews} views · {d.reportedLikes} likes · {d.reportedComments} comments
+                            Reported: {d.reportedViews} views · {d.reportedLikes} likes · {d.reportedComments} comments
                           </p>
 
                           {d.reviewStatus === 'Pending' && (
