@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import { APP_CONFIG } from './config/appConfig';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import type { UserRole } from './types';
@@ -153,7 +154,7 @@ function AppRouter() {
           Page Not Found
         </h1>
         <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-          The page you requested does not exist on PinReach.
+          The page you requested does not exist on {APP_CONFIG.brandName}.
         </p>
         <div className="mt-6">
           <Button onClick={() => navigate('/')}>Return to Home</Button>
@@ -183,7 +184,6 @@ export function App() {
 
 export default App;
 
-// Direct Vite browser mount (no separate main.tsx needed per approved 33-file manifest)
 if (typeof document !== 'undefined') {
   const rootEl = document.getElementById('root');
   if (rootEl) {
