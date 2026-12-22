@@ -1,3 +1,5 @@
+export type SupportedCurrencyCode = 'USD' | 'EUR' | 'GBP' | 'INR';
+
 export interface SocialLinksConfig {
   youtube: string;
   instagram: string;
@@ -14,59 +16,69 @@ export interface ServicePackageSeed {
   description: string;
   scope: string[];
   eligibility: string;
-  basePriceINR: number;
+  basePrice: number;
   commissionPct: number;
-  managementFeeINR: number;
+  managementFee: number;
   isSubscription: boolean;
   billingCycle: 'One-Time' | 'Monthly';
   badge?: string;
 }
 
 export const APP_CONFIG = {
-  brandName: 'PinReach',
-  brandTagline: 'Hyperlocal Creator Network',
-  legalEntityName: 'PinReach Hyperlocal Marketing Network',
-  pilotPincode: '700084',
-  pilotAreaName: 'South Kolkata (Garia · Baghajatin · Patuli · Baishnabghata · Kamalgazi)',
-  pilotCity: 'Kolkata',
-  pilotState: 'West Bengal',
+  brandName: 'Local Creator',
+  brandTagline: 'Global Hyperlocal Creator Network',
+  legalEntityName: 'Local Creator Network',
+  defaultPostalExample: 'e.g., 10001, SW1A 1AA, 700084',
+  defaultRegionLabel: 'Global Postal & City Network',
 
   // Set via environment variable during local dev / GitHub Actions deploy; never hardcode secrets
   gasApiUrl: (import.meta.env.VITE_GAS_API_URL as string | undefined)?.trim() || '',
 
-  // Currency configuration (deterministic INR primary with USD reference conversion)
+  // Global Multi-Currency Configuration (USD authoritative default + live display switcher)
   currency: {
-    primary: 'INR' as const,
-    symbol: '₹',
-    usdReferenceRate: 85, // 1 USD = ₹85 reference rate for international/plan comparison
+    defaultCode: 'USD' as SupportedCurrencyCode,
+    supportedCodes: ['USD', 'EUR', 'GBP', 'INR'] as const,
+    ratesFromUSD: {
+      USD: 1,
+      EUR: 0.92,
+      GBP: 0.79,
+      INR: 85,
+    } satisfies Record<SupportedCurrencyCode, number>,
+    symbols: {
+      USD: '$',
+      EUR: '€',
+      GBP: '£',
+      INR: '₹',
+    } satisfies Record<SupportedCurrencyCode, string>,
   },
 
-  // Deterministic financial defaults (mirrored in Google Apps Script BusinessWorkflows.gs)
+  // Deterministic financial defaults in base USD (mirrored in Google Apps Script BusinessWorkflows.gs)
   financials: {
     defaultCommissionPct: 20,
     minCommissionPct: 10,
     maxCommissionPct: 40,
-    defaultManagementFeeINR: 1500,
-    referralRewardINR: 500,
+    defaultManagementFee: 35,
+    referralRewardAmount: 25,
+    minCampaignBudget: 50,
     maxDirectUploadBytes: 4 * 1024 * 1024, // 4 MB GAS-safe Web App upload cap
   },
 
-  // 48-Hour Launch Sprint Benchmarks (Targets tracked against real Sheets records)
+  // Launch & Regional Expansion Targets (Tracked live against Sheets records)
   launchSprintTargets: {
     initialCreatorsGoal: 10,
     initialRetailersGoal: 5,
     monthlyCampaignGoal: 5,
-    monthlyRevenueGoalUSDMin: 1000,
-    monthlyRevenueGoalUSDMax: 2500,
+    monthlyRevenueGoalMin: 1000,
+    monthlyRevenueGoalMax: 2500,
   },
 
-  // Public Contact & Support Details (Configurable)
+  // Global Contact & Support Details (Configurable)
   contact: {
-    email: 'hello@pinreach.in',
-    phoneDisplay: '+91 98300 00084',
-    whatsappNumber: '919830000084',
-    officeArea: 'Pincode 700084, South Kolkata, West Bengal, India',
-    supportHours: 'Mon–Sat, 10:00 AM – 7:00 PM IST',
+    email: 'hello@localcreator.app',
+    phoneDisplay: '+1 (555) 019-2026',
+    whatsappNumber: '15550192026',
+    officeArea: 'Global Operations Desk · Supporting Cities & Postal Zones Worldwide',
+    supportHours: 'Mon–Sat, 9:00 AM – 6:00 PM (Regional Desk Hours)',
   },
 
   // Configurable Footer & Share Social Links
@@ -75,7 +87,7 @@ export const APP_CONFIG = {
     instagram: 'https://instagram.com',
     facebook: 'https://facebook.com',
     linkedin: 'https://linkedin.com',
-    whatsapp: 'https://wa.me/919830000084',
+    whatsapp: 'https://wa.me/15550192026',
   } satisfies SocialLinksConfig,
 
   // YouTube-style Interactive Filter Categories for Creators & Campaigns
@@ -85,56 +97,56 @@ export const APP_CONFIG = {
     'Fashion & Boutique',
     'Salon & Wellness',
     'Clinic & Healthcare',
-    'Electronics & Mobile',
-    'Coaching & Education',
-    'Grocery & Supermarket',
+    'Electronics & Tech',
+    'Education & Coaching',
+    'Grocery & Retail',
     'Home & Decor',
   ] as const,
 
-  creatorPlatforms: ['YouTube Shorts', 'Instagram Reels', 'Facebook Reels', 'Multi-Platform'] as const,
+  creatorPlatforms: ['YouTube Shorts', 'Instagram Reels', 'TikTok', 'Facebook Reels', 'Multi-Platform'] as const,
 
-  // Default Service Catalog (used as initial schema structure and synced with Google Sheets ServicePackages)
+  // Default Global Service Catalog (synced with Google Sheets ServicePackages)
   defaultServicePackages: [
     {
       packageId: 'PKG-LOCAL-SPARK',
       slug: 'local-spark-single-creator',
       title: 'Local Spark Video Campaign',
-      tagline: '1 vetted micro-influencer in your exact pincode',
+      tagline: '1 vetted micro-influencer in your exact postal zone',
       description:
-        'Ideal for local shops, cafes, and salons in 700084 launching a weekend offer or store walkthrough using 1 verified local creator.',
+        'Ideal for local shops, cafes, salons, and clinics launching a promotion or store walkthrough using 1 verified creator in your neighborhood.',
       scope: [
-        '1 Hyperlocal Creator Match (Pincode-Verified)',
-        '1 Short-Form Video (YouTube Short / Instagram Reel)',
-        'Brief Planning & Regional Bengali/English Hook',
-        'Pre-Publish Content Review & Drive Vault',
+        '1 Hyperlocal Creator Match (Postal & City Verified)',
+        '1 Short-Form Video (YouTube Short / Reel / TikTok)',
+        'Brief Planning & Localized Story Hook',
+        'Pre-Publish Content Review & Google Drive Vault',
         'Post-Campaign Reach & Engagement Report',
       ],
-      eligibility: 'Local retailers, cafes, salons & clinics operating within active pilot pincodes.',
-      basePriceINR: 8500,
+      eligibility: 'Local retailers, cafes, salons, clinics, and SMBs in any city or postal code worldwide.',
+      basePrice: 200,
       commissionPct: 20,
-      managementFeeINR: 1500,
+      managementFee: 35,
       isSubscription: false,
       billingCycle: 'One-Time',
-      badge: '48h Launch Special',
+      badge: 'Launch Special',
     },
     {
       packageId: 'PKG-NEIGHBOURHOOD-BLITZ',
       slug: 'neighbourhood-blitz-3-creators',
-      title: 'Neighbourhood Blitz Sprint',
+      title: 'Neighborhood Blitz Sprint',
       tagline: '3 local micro-influencers creating hyperlocal buzz',
       description:
-        'Flood your local pincode feed with 3 distinct creator voices in a coordinated 7-day retail push for store openings, festive sales, or new menus.',
+        'Amplify your local neighborhood presence with 3 distinct creator voices in a coordinated 7-day push for store openings, seasonal sales, or new launches.',
       scope: [
-        '3 Vetted Micro-Influencers in Target & Adjacent Pincodes',
-        '3 Reels / Shorts + 6 Story Mentions with Store Location Tag',
+        '3 Vetted Micro-Influencers in Target & Adjacent Postal Zones',
+        '3 Short Videos + 6 Story Mentions with Store Location Tag',
         'Full Brand-Creator Coordination & Calendar Deadlines',
         'Google Drive Draft Approval Workflow',
         'Deterministic ROI & Performance Summary',
       ],
-      eligibility: 'Growing SMBs, clinics, coaching centres, and multi-category retail outlets.',
-      basePriceINR: 22000,
+      eligibility: 'Growing SMBs, multi-service clinics, fitness studios, and regional retail outlets.',
+      basePrice: 500,
       commissionPct: 20,
-      managementFeeINR: 3000,
+      managementFee: 75,
       isSubscription: false,
       billingCycle: 'One-Time',
       badge: 'Most Popular',
@@ -145,18 +157,18 @@ export const APP_CONFIG = {
       title: 'Always-On Local Growth Plan',
       tagline: 'Monthly subscription for continuous local customer discovery',
       description:
-        'Designed for businesses ready to turn hyperlocal creator storytelling into a predictable monthly customer acquisition channel.',
+        'Designed for local brands committed to turning neighborhood creator storytelling into a predictable monthly acquisition channel.',
       scope: [
         '4 Managed Local Creator Campaigns Every Month',
-        'Priority Access to Top-Rated 700084+ Creators',
+        'Priority Access to Top-Rated Local Creators in Your City',
         'Automated Monthly Content Calendar & Renewal Tracking',
-        'Dedicated Campaign Manager & Gemini Brief Optimization',
-        'Reduced Platform Management Fee',
+        'Dedicated Campaign Coordination & Gemini Brief Optimization',
+        'Reduced Platform Commission Rate',
       ],
-      eligibility: 'Established local brands and multi-outlet retailers committed to monthly growth.',
-      basePriceINR: 30000,
+      eligibility: 'Established local businesses and multi-location brands operating globally.',
+      basePrice: 750,
       commissionPct: 15,
-      managementFeeINR: 2500,
+      managementFee: 50,
       isSubscription: true,
       billingCycle: 'Monthly',
       badge: 'Subscription',
