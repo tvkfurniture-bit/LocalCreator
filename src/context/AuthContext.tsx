@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { APP_CONFIG } from '../config/appConfig';
 import {
   apiClient,
   getStoredSessionToken,
@@ -17,13 +18,15 @@ import type {
   AuthSessionData,
   BrandProfile,
   CreatorProfile,
+  CurrencyCode,
   LanguageCode,
   ThemeMode,
   UserProfile,
 } from '../types';
 
-const LANG_STORAGE_KEY = 'pinreach_lang';
-const THEME_STORAGE_KEY = 'pinreach_theme';
+const LANG_STORAGE_KEY = 'localcreator_lang';
+const THEME_STORAGE_KEY = 'localcreator_theme';
+const CURRENCY_STORAGE_KEY = 'localcreator_currency';
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -33,7 +36,9 @@ interface AuthContextValue {
   isInitializing: boolean;
   lang: LanguageCode;
   theme: ThemeMode;
+  currency: CurrencyCode;
   setLang: (lang: LanguageCode) => void;
+  setCurrency: (currency: CurrencyCode) => void;
   toggleTheme: () => void;
   login: (email: string, password: string) => Promise<ApiResponse<AuthSessionData>>;
   registerBrand: Parameters<typeof apiClient.registerBrand>[0] extends infer P
@@ -51,7 +56,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 function getInitialLang(): LanguageCode {
   try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    const saved =
+      localStorage.getItem(LANG_STORAGE_KEY) || localStorage.getItem('pinreach_lang');
     return saved === 'bn' ? 'bn' : 'en';
   } catch {
     return 'en';
@@ -63,10 +69,23 @@ function getInitialTheme(): ThemeMode {
     if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
       return 'dark';
     }
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    const saved =
+      localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem('pinreach_theme');
     return saved === 'dark' ? 'dark' : 'light';
   } catch {
     return 'light';
+  }
+}
+
+function getInitialCurrency(): CurrencyCode {
+  try {
+    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY) as CurrencyCode | null;
+    if (saved && APP_CONFIG.currency.supportedCodes.includes(saved)) {
+      return saved;
+    }
+    return APP_CONFIG.currency.defaultCode;
+  } catch {
+    return APP_CONFIG.currency.defaultCode;
   }
 }
 
@@ -77,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
   const [lang, setLangState] = useState<LanguageCode>(getInitialLang);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [currency, setCurrencyState] = useState<CurrencyCode>(getInitialCurrency);
 
   const applySession = useCallback((session: AuthSessionData | null) => {
     if (!session) {
@@ -118,6 +138,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLangState(nextLang);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const setCurrency = useCallback((nextCurrency: CurrencyCode) => {
+    setCurrencyState(nextCurrency);
+    try {
+      localStorage.setItem(CURRENCY_STORAGE_KEY, nextCurrency);
     } catch {
       // Ignore storage errors
     }
@@ -181,12 +210,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [applySession]);
 
-  const updateLocalUser = useCallback((nextUser: UserProfile) => {
-    setUser(nextUser);
-    if (nextUser.preferredLang) {
-      setLang(nextUser.preferredLang);
-    }
-  }, [setLang]);
+  const updateLocalUser = useCallback(
+    (nextUser: UserProfile) => {
+      setUser(nextUser);
+      if (nextUser.preferredLang) {
+        setLang(nextUser.preferredLang);
+      }
+    },
+    [setLang]
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -197,7 +229,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       lang,
       theme,
+      currency,
       setLang,
+      setCurrency,
       toggleTheme,
       login,
       registerBrand,
@@ -213,7 +247,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       lang,
       theme,
+      currency,
       setLang,
+      setCurrency,
       toggleTheme,
       login,
       registerBrand,
