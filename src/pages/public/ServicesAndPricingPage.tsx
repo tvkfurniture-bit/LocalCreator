@@ -9,13 +9,10 @@ import {
   Tag,
 } from 'lucide-react';
 import { APP_CONFIG } from '../../config/appConfig';
+import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../services/apiClient';
 import type { ServicePackageRecord } from '../../types';
-import {
-  calculateDeterministicFinancials,
-  formatINR,
-  formatUSDRef,
-} from '../../utils/formatters';
+import { calculateDeterministicFinancials, formatCurrency } from '../../utils/formatters';
 import { Button, ShareButtons, Skeleton } from '../../components/ui/CommonUI';
 
 interface ServicesAndPricingPageProps {
@@ -36,17 +33,18 @@ export function ServicesAndPricingPage({
   selectedSlug,
   onNavigate,
 }: ServicesAndPricingPageProps) {
+  const { currency } = useAuth();
   const [packages, setPackages] = useState<ServicePackageRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterMode, setFilterMode] = useState<'all' | 'one-time' | 'subscription'>('all');
 
-  // Interactive Deterministic Calculator State
-  const [calcBudget, setCalcBudget] = useState<number>(10000);
+  // Interactive Deterministic Calculator State (base USD units)
+  const [calcBudget, setCalcBudget] = useState<number>(250);
   const [calcCommissionPct, setCalcCommissionPct] = useState<number>(
     APP_CONFIG.financials.defaultCommissionPct
   );
   const [calcMgmtFee, setCalcMgmtFee] = useState<number>(
-    APP_CONFIG.financials.defaultManagementFeeINR
+    APP_CONFIG.financials.defaultManagementFee
   );
 
   useEffect(() => {
@@ -79,7 +77,7 @@ export function ServicesAndPricingPage({
   }, [packages, filterMode]);
 
   const shareBaseUrl =
-    typeof window !== 'undefined' ? window.location.href : 'https://pinreach.in/#/pricing';
+    typeof window !== 'undefined' ? window.location.href : 'https://localcreator.app/#/pricing';
 
   // ---------------- DETAILED SERVICE PACKAGE VIEW (/services/:slug) ----------------
   if (selectedSlug) {
@@ -113,9 +111,9 @@ export function ServicesAndPricingPage({
 
     const scopeItems = parseScopeList(selectedPackage.scopeJson);
     const pkgFinancials = calculateDeterministicFinancials(
-      selectedPackage.basePriceINR,
+      selectedPackage.basePrice,
       selectedPackage.commissionPct,
-      selectedPackage.managementFeeINR
+      selectedPackage.managementFee
     );
     const relatedPackages = packages.filter((p) => p.packageId !== selectedPackage.packageId);
 
@@ -190,11 +188,11 @@ export function ServicesAndPricingPage({
                 <div className="mt-4 space-y-3 text-sm text-neutral-600 dark:text-neutral-400">
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Content Ownership:</strong>{' '}
-                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own store handles.
+                    Local businesses receive pre-publish Drive review access and permission to repost approved campaign deliverables on their own channels.
                   </p>
                   <p>
                     <strong className="text-neutral-900 dark:text-white">Verified Reviews:</strong>{' '}
-                    Real merchant reviews for this offering will be displayed here once pilot campaigns complete in Kolkata {APP_CONFIG.pilotPincode}.
+                    Real merchant reviews for this offering will appear here once verified campaigns complete across active regions.
                   </p>
                 </div>
                 <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
@@ -217,10 +215,7 @@ export function ServicesAndPricingPage({
                 </p>
                 <div className="mt-3 flex items-baseline gap-2">
                   <span className="font-mono-nums text-3xl font-extrabold text-neutral-900 dark:text-white">
-                    {formatINR(pkgFinancials.totalBrandPayableINR)}
-                  </span>
-                  <span className="font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
-                    ({formatUSDRef(pkgFinancials.totalBrandPayableINR)})
+                    {formatCurrency(pkgFinancials.totalBrandPayable, currency)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
@@ -231,7 +226,7 @@ export function ServicesAndPricingPage({
                   <div className="flex justify-between">
                     <dt className="text-neutral-600 dark:text-neutral-400">Campaign Gross Budget</dt>
                     <dd className="font-mono-nums font-bold text-neutral-900 dark:text-white">
-                      {formatINR(pkgFinancials.grossBudgetINR)}
+                      {formatCurrency(pkgFinancials.grossBudget, currency)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
@@ -239,7 +234,7 @@ export function ServicesAndPricingPage({
                       Creator Net Payout ({100 - pkgFinancials.commissionPct}%)
                     </dt>
                     <dd className="font-mono-nums font-bold text-emerald-600 dark:text-emerald-400">
-                      {formatINR(pkgFinancials.creatorPayoutINR)}
+                      {formatCurrency(pkgFinancials.creatorPayout, currency)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
@@ -247,13 +242,13 @@ export function ServicesAndPricingPage({
                       Platform Commission ({pkgFinancials.commissionPct}%)
                     </dt>
                     <dd className="font-mono-nums font-bold text-neutral-900 dark:text-white">
-                      {formatINR(pkgFinancials.platformCommissionINR)}
+                      {formatCurrency(pkgFinancials.platformCommission, currency)}
                     </dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-neutral-600 dark:text-neutral-400">Fixed Management Fee</dt>
                     <dd className="font-mono-nums font-bold text-neutral-900 dark:text-white">
-                      {formatINR(pkgFinancials.managementFeeINR)}
+                      {formatCurrency(pkgFinancials.managementFee, currency)}
                     </dd>
                   </div>
                 </dl>
@@ -282,7 +277,7 @@ export function ServicesAndPricingPage({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#FF0000]">{rel.billingCycle}</span>
                       <span className="font-mono-nums text-sm font-extrabold text-neutral-900 dark:text-white">
-                        {formatINR(rel.basePriceINR)}
+                        {formatCurrency(rel.basePrice, currency)}
                       </span>
                     </div>
                     <h3 className="mt-2 text-base font-bold text-neutral-900 dark:text-white">
@@ -323,11 +318,10 @@ export function ServicesAndPricingPage({
             Services &amp; Pricing Built for Local ROI
           </h1>
           <p className="mt-3 text-sm text-neutral-600 sm:text-base dark:text-neutral-400">
-            Start with a single hyperlocal campaign in {APP_CONFIG.pilotPincode} or lock in ongoing monthly momentum.
+            Start with a single hyperlocal campaign in your postal code or lock in ongoing monthly momentum.
           </p>
         </div>
 
-        {/* YouTube-Style Filter Chips */}
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto pb-2 no-scrollbar">
           {[
             { id: 'all' as const, label: 'All Offerings' },
@@ -347,7 +341,6 @@ export function ServicesAndPricingPage({
           ))}
         </div>
 
-        {/* Service Cards */}
         {loading ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
@@ -384,14 +377,11 @@ export function ServicesAndPricingPage({
 
                     <div className="mt-4 flex items-baseline gap-2">
                       <span className="font-mono-nums text-3xl font-extrabold text-neutral-900 dark:text-white">
-                        {formatINR(pkg.basePriceINR)}
-                      </span>
-                      <span className="font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
-                        ({formatUSDRef(pkg.basePriceINR)})
+                        {formatCurrency(pkg.basePrice, currency)}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                      + {formatINR(pkg.managementFeeINR)} fixed management fee
+                      + {formatCurrency(pkg.managementFee, currency)} fixed management fee
                     </p>
 
                     <ul className="mt-5 space-y-2.5 text-sm text-neutral-700 dark:text-neutral-300">
@@ -444,16 +434,18 @@ export function ServicesAndPricingPage({
               <div>
                 <div className="mb-1.5 flex justify-between text-xs font-bold">
                   <label htmlFor="calc-budget" className="text-neutral-700 dark:text-neutral-300">
-                    Campaign Gross Budget (INR)
+                    Campaign Gross Budget ({currency})
                   </label>
-                  <span className="font-mono-nums text-[#FF0000]">{formatINR(calcBudget)}</span>
+                  <span className="font-mono-nums text-[#FF0000]">
+                    {formatCurrency(calcBudget, currency)}
+                  </span>
                 </div>
                 <input
                   id="calc-budget"
                   type="range"
-                  min={2000}
-                  max={100000}
-                  step={500}
+                  min={50}
+                  max={5000}
+                  step={25}
                   value={calcBudget}
                   onChange={(e) => setCalcBudget(Number(e.target.value))}
                   className="w-full accent-[#FF0000]"
@@ -484,18 +476,18 @@ export function ServicesAndPricingPage({
               <div>
                 <div className="mb-1.5 flex justify-between text-xs font-bold">
                   <label htmlFor="calc-mgmt" className="text-neutral-700 dark:text-neutral-300">
-                    Fixed Management Fee (INR)
+                    Fixed Management Fee ({currency})
                   </label>
                   <span className="font-mono-nums text-neutral-900 dark:text-white">
-                    {formatINR(calcMgmtFee)}
+                    {formatCurrency(calcMgmtFee, currency)}
                   </span>
                 </div>
                 <input
                   id="calc-mgmt"
                   type="range"
                   min={0}
-                  max={10000}
-                  step={250}
+                  max={500}
+                  step={5}
                   value={calcMgmtFee}
                   onChange={(e) => setCalcMgmtFee(Number(e.target.value))}
                   className="w-full accent-[#FF0000]"
@@ -509,10 +501,10 @@ export function ServicesAndPricingPage({
                   Total Brand Payable
                 </p>
                 <p className="mt-1 font-mono-nums text-2xl font-extrabold text-neutral-900 dark:text-white">
-                  {formatINR(calcResult.totalBrandPayableINR)}
+                  {formatCurrency(calcResult.totalBrandPayable, currency)}
                 </p>
-                <p className="mt-0.5 font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
-                  {formatUSDRef(calcResult.totalBrandPayableINR)}
+                <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                  Budget + Management Fee
                 </p>
               </div>
 
@@ -521,7 +513,7 @@ export function ServicesAndPricingPage({
                   Creator Net Payout
                 </p>
                 <p className="mt-1 font-mono-nums text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {formatINR(calcResult.creatorPayoutINR)}
+                  {formatCurrency(calcResult.creatorPayout, currency)}
                 </p>
                 <p className="mt-0.5 font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
                   {100 - calcResult.commissionPct}% of gross budget
@@ -533,7 +525,7 @@ export function ServicesAndPricingPage({
                   Platform Commission
                 </p>
                 <p className="mt-1 font-mono-nums text-xl font-extrabold text-[#FF0000]">
-                  {formatINR(calcResult.platformCommissionINR)}
+                  {formatCurrency(calcResult.platformCommission, currency)}
                 </p>
                 <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                   {calcResult.commissionPct}% of gross budget
@@ -545,7 +537,7 @@ export function ServicesAndPricingPage({
                   Total Platform Revenue
                 </p>
                 <p className="mt-1 font-mono-nums text-xl font-extrabold text-neutral-900 dark:text-white">
-                  {formatINR(calcResult.platformTotalRevenueINR)}
+                  {formatCurrency(calcResult.platformTotalRevenue, currency)}
                 </p>
                 <p className="mt-0.5 font-mono-nums text-xs text-neutral-500 dark:text-neutral-400">
                   Commission + Management Fee
