@@ -20,12 +20,16 @@ import type {
   VerificationStatus,
 } from '../types';
 
-const SESSION_TOKEN_KEY = 'pinreach_session_token';
+const SESSION_TOKEN_KEY = 'localcreator_session_token';
 const REQUEST_TIMEOUT_MS = 25_000;
 
 export function getStoredSessionToken(): string {
   try {
-    return sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
+    return (
+      sessionStorage.getItem(SESSION_TOKEN_KEY) ||
+      sessionStorage.getItem('pinreach_session_token') ||
+      ''
+    );
   } catch {
     return '';
   }
@@ -33,6 +37,7 @@ export function getStoredSessionToken(): string {
 
 export function setStoredSessionToken(token: string): void {
   try {
+    sessionStorage.removeItem('pinreach_session_token');
     if (token) {
       sessionStorage.setItem(SESSION_TOKEN_KEY, token);
     } else {
@@ -56,9 +61,9 @@ function buildDefaultPackages(): ServicePackageRecord[] {
     description: pkg.description,
     scopeJson: JSON.stringify(pkg.scope),
     eligibility: pkg.eligibility,
-    basePriceINR: pkg.basePriceINR,
+    basePrice: pkg.basePrice,
     commissionPct: pkg.commissionPct,
-    managementFeeINR: pkg.managementFeeINR,
+    managementFee: pkg.managementFee,
     isSubscription: pkg.isSubscription,
     billingCycle: pkg.billingCycle,
     isActive: true,
@@ -96,7 +101,6 @@ async function callGasPost<T>(
       payload,
     });
 
-    // Using text/plain avoids CORS preflight OPTIONS requests, which Google Apps Script does not support
     const response = await fetch(APP_CONFIG.gasApiUrl, {
       method: 'POST',
       headers: {
@@ -157,8 +161,8 @@ export const apiClient = {
       return {
         backendConnected: false,
         verifiedCreatorsCount: 0,
-        activePincodesCount: 0,
-        pilot700084CreatorsCount: 0,
+        activePostalCodesCount: 0,
+        activeCitiesCount: 0,
         completedCampaignsCount: 0,
         activeBrandsCount: 0,
         packages: buildDefaultPackages(),
@@ -178,8 +182,8 @@ export const apiClient = {
     return {
       backendConnected: false,
       verifiedCreatorsCount: 0,
-      activePincodesCount: 0,
-      pilot700084CreatorsCount: 0,
+      activePostalCodesCount: 0,
+      activeCitiesCount: 0,
       completedCampaignsCount: 0,
       activeBrandsCount: 0,
       packages: buildDefaultPackages(),
@@ -192,7 +196,9 @@ export const apiClient = {
     contactName: string;
     phone: string;
     email: string;
-    pincode: string;
+    postalCode: string;
+    city: string;
+    country: string;
     category: string;
     notes: string;
     source?: string;
@@ -213,12 +219,12 @@ export const apiClient = {
     preferredLang: LanguageCode;
     businessName: string;
     category: string;
-    pincode: string;
+    postalCode: string;
     locality: string;
     city: string;
-    state: string;
-    gstOrRegNo?: string;
-    monthlyBudgetINR: number;
+    country: string;
+    regNo?: string;
+    monthlyBudget: number;
     referralCodeUsed?: string;
   }): Promise<ApiResponse<AuthSessionData>> {
     return callGasPost('registerBrand', input, false);
@@ -233,15 +239,16 @@ export const apiClient = {
     handlePrimary: string;
     platform: string;
     profileUrl: string;
-    pincode: string;
+    postalCode: string;
     locality: string;
     city: string;
+    country: string;
     niche: string;
     followersCount: number;
     avgViews: number;
     engagementRatePct: number;
     localAudiencePct: number;
-    baseRateINR: number;
+    baseRate: number;
     referralCodeUsed?: string;
   }): Promise<ApiResponse<AuthSessionData>> {
     return callGasPost('registerCreator', input, false);
@@ -278,11 +285,13 @@ export const apiClient = {
   createCampaign(input: {
     title: string;
     objective: string;
-    targetPincode: string;
+    targetPostalCode: string;
+    targetCity: string;
+    targetCountry: string;
     category: string;
     deliverableType: string;
     briefText: string;
-    campaignBudgetINR: number;
+    campaignBudget: number;
     dueDate: string;
   }): Promise<ApiResponse<{ campaign: CampaignRecord; matches: CampaignMatchRecord[] }>> {
     return callGasPost('createCampaign', input, true);
@@ -312,7 +321,7 @@ export const apiClient = {
 
   requestSubscription(input: {
     planName: string;
-    monthlyFeeINR: number;
+    monthlyFee: number;
     includedCampaigns: number;
   }): Promise<ApiResponse<{ subscriptionId: string }>> {
     return callGasPost('requestSubscription', input, true);
@@ -326,7 +335,7 @@ export const apiClient = {
   respondToInvite(input: {
     matchId: string;
     decision: 'Accepted' | 'Declined';
-    quotedRateINR?: number;
+    quotedRate?: number;
   }): Promise<ApiResponse<{ match: CampaignMatchRecord }>> {
     return callGasPost('respondToInvite', input, true);
   },
@@ -347,13 +356,15 @@ export const apiClient = {
   },
 
   updateCreatorMetrics(input: {
-    pincode: string;
+    postalCode: string;
     locality: string;
+    city: string;
+    country: string;
     followersCount: number;
     avgViews: number;
     engagementRatePct: number;
     localAudiencePct: number;
-    baseRateINR: number;
+    baseRate: number;
   }): Promise<ApiResponse<{ updated: boolean }>> {
     return callGasPost('updateCreatorMetrics', input, true);
   },
@@ -376,7 +387,9 @@ export const apiClient = {
     contactName: string;
     phone: string;
     email: string;
-    pincode: string;
+    postalCode: string;
+    city: string;
+    country: string;
     category: string;
     notes: string;
   }): Promise<ApiResponse<{ lead: LeadRecord }>> {
@@ -410,7 +423,7 @@ export const apiClient = {
     date: string;
     category: string;
     description: string;
-    amountINR: number;
+    amount: number;
     campaignId?: string;
     receiptDriveUrl?: string;
   }): Promise<ApiResponse<{ expense: ExpenseRecord }>> {
@@ -432,9 +445,9 @@ export const apiClient = {
     description: string;
     scope: string[];
     eligibility: string;
-    basePriceINR: number;
+    basePrice: number;
     commissionPct: number;
-    managementFeeINR: number;
+    managementFee: number;
     isSubscription: boolean;
     billingCycle: 'One-Time' | 'Monthly';
     isActive: boolean;
