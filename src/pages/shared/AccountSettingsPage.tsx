@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, LifeBuoy, Lock, Settings, User } from 'lucide-react';
+import { APP_CONFIG } from '../../config/appConfig';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { apiClient } from '../../services/apiClient';
-import type { LanguageCode } from '../../types';
-import { isValidIndianPhone } from '../../utils/formatters';
+import type { CurrencyCode, LanguageCode } from '../../types';
+import { isValidGlobalPhone } from '../../utils/formatters';
 import { DashboardLayout, type DashboardNavItem } from '../../components/layout/DashboardLayout';
 import { Button, Input, Select, TextArea } from '../../components/ui/CommonUI';
 
@@ -13,7 +14,7 @@ interface AccountSettingsPageProps {
 }
 
 export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
-  const { user, theme, toggleTheme, updateLocalUser } = useAuth();
+  const { user, theme, toggleTheme, currency, setCurrency, updateLocalUser } = useAuth();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState('profile');
 
@@ -55,8 +56,8 @@ export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
       showToast('Full name is required.', 'error');
       return;
     }
-    if (!isValidIndianPhone(phone)) {
-      showToast('Enter a valid 10-digit Indian mobile number.', 'error');
+    if (!isValidGlobalPhone(phone)) {
+      showToast('Enter a valid phone number (7-15 digits with optional country code).', 'error');
       return;
     }
 
@@ -161,21 +162,33 @@ export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
               onChange={(e) => setFullName(e.target.value)}
             />
             <Input
-              label="Mobile / WhatsApp Number"
+              label="Phone / Mobile Number"
               required
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
+              placeholder="+1 555 0192"
             />
-            <Select
-              label="Preferred Interface Language"
-              value={preferredLang}
-              onChange={(e) => setPreferredLang(e.target.value as LanguageCode)}
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'bn', label: 'বাংলা (Bengali)' },
-              ]}
-            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select
+                label="Preferred Language"
+                value={preferredLang}
+                onChange={(e) => setPreferredLang(e.target.value as LanguageCode)}
+                options={[
+                  { value: 'en', label: 'English' },
+                  { value: 'bn', label: 'বাংলা (Bengali)' },
+                ]}
+              />
+              <Select
+                label="Preferred Display Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                options={APP_CONFIG.currency.supportedCodes.map((code) => ({
+                  value: code,
+                  label: `${code} (${APP_CONFIG.currency.symbols[code]})`,
+                }))}
+              />
+            </div>
 
             <div className="flex items-center justify-between rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
               <div>
@@ -242,7 +255,7 @@ export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
             Submit a Support Ticket
           </h2>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            Need help with creator matching, Drive uploads, or commission verification?
+            Need help with creator matching, Drive uploads, or campaign settlement?
           </p>
 
           {createdTicketId && (
@@ -257,7 +270,7 @@ export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="e.g., Need help with campaign deliverable link"
+              placeholder="e.g., Question about campaign deliverable review"
             />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Select
@@ -288,7 +301,7 @@ export function AccountSettingsPage({ onNavigate }: AccountSettingsPageProps) {
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Include your Campaign ID or Transaction ID if relevant..."
+              placeholder="Include your Campaign ID or details..."
             />
             <Button type="submit" loading={submittingTicket}>
               Submit Support Ticket
